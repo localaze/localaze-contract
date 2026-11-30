@@ -60,9 +60,9 @@ jobs:
     with:
       contract-ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
-  react-native:
-    name: React Native against this contract
+  javascript:
+    name: JavaScript against this contract
     needs: contract
-    uses: localaze/localaze-react-native/.github/workflows/ci.yml@main
+    uses: localaze/localaze-js/.github/workflows/ci.yml@main
     with:
       contract-ref: ${{ github.event.pull_request.head.sha || github.sha }}

@@ -10,7 +10,7 @@ The specification the [Localaze](https://localaze.com) SDKs implement, and the f
 | [localaze-dart](https://github.com/localaze/localaze-dart) | Dart and Flutter |
 | [localaze-swift](https://github.com/localaze/localaze-swift) | iOS and macOS |
 | [localaze-kotlin](https://github.com/localaze/localaze-kotlin) | Android and the JVM |
-| [localaze-react-native](https://github.com/localaze/localaze-react-native) | React Native, Expo and React |
+| [localaze-js](https://github.com/localaze/localaze-js) | Web, React, React Native and Expo |
 
 Each SDK includes this repository as a git submodule at `contract/`, pinned to a commit, and runs its whole suite against it. Four implementations of one written contract, tested against one set of fixtures, is how a string renders the same on every platform.
 

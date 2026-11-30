@@ -1,6 +1,6 @@
 # Releasing the SDKs
 
-How the Dart, Swift, Kotlin and React Native SDKs are versioned and published. This file lives in `localaze-contract`, so every SDK repository has it at `contract/RELEASING.md`.
+How the Dart, Swift, Kotlin and JavaScript SDKs are versioned and published. This file lives in `localaze-contract`, so every SDK repository has it at `contract/RELEASING.md`.
 
 ## Where each one goes
 
@@ -9,7 +9,7 @@ How the Dart, Swift, Kotlin and React Native SDKs are versioned and published. T
 | [`localaze-dart`](https://github.com/localaze/localaze-dart) | A git tag for now. pub.dev comes later | `git:` dependency at `ref: <version>` |
 | [`localaze-swift`](https://github.com/localaze/localaze-swift) | The tag itself; SwiftPM reads it from the repository. Listed on the Swift Package Index | `.package(url: "https://github.com/localaze/localaze-swift.git", from: "<version>")` |
 | [`localaze-kotlin`](https://github.com/localaze/localaze-kotlin) | Maven Central, group `dev.sharpy.localaze` | `implementation("dev.sharpy.localaze:localaze-android:<version>")` |
-| [`localaze-react-native`](https://github.com/localaze/localaze-react-native) | npm, scope `@localaze` | `npm install @localaze/react-native@<version> @localaze/core@<version>` |
+| [`localaze-js`](https://github.com/localaze/localaze-js) | npm, scope `@localaze` | `npm install @localaze/web@<version> @localaze/core@<version>`, or `@localaze/react-native` |
 
 ## License
 
@@ -59,7 +59,7 @@ swift test
 (cd android && ../gradlew -p . assembleRelease)
 (cd examples/android-app && ../../gradlew -p . assembleDebug)
 
-# localaze-react-native (Node 22+)
+# localaze-js (Node 22+)
 npm ci
 npm run verify
 ```
@@ -113,13 +113,13 @@ dependencies:
 
 `localaze_flutter` depends on `localaze` by a relative path inside the same checkout, so a Flutter app needs only that entry, and a Dart-only app uses `path: localaze` instead. When the packages move to pub.dev, that dependency becomes a version constraint and the release job runs `dart pub publish` through pub.dev's automated publishing from GitHub, with no stored token.
 
-**React Native.** The tag's release job checks the tag is on `main` and matches every `packages/*/package.json`, runs `npm run verify`, and publishes `@localaze/core`, `@localaze/react`, `@localaze/react-native` and `@localaze/generator` in that order, each with an npm provenance statement linking it to the commit and the workflow. It authenticates through npm's trusted publishing: GitHub's OIDC token, with no npm token stored.
+**JavaScript.** The tag's release job checks the tag is on `main` and matches every `packages/*/package.json`, runs `npm run verify`, and publishes `@localaze/core`, `@localaze/react`, `@localaze/react-native`, `@localaze/web` and `@localaze/generator` in that order, each with an npm provenance statement linking it to the commit and the workflow. It authenticates through npm's trusted publishing: GitHub's OIDC token, with no npm token stored.
 
 One-time setup, done once by the owner of the `@localaze` scope:
 
 1. The npm organisation `localaze`, which owns the `@localaze` scope.
-2. The first version of each package published once, because npm configures a trusted publisher only on a package that exists. Either publish 0.2.0 by hand from a clean checkout of the tag (`npm ci && npm run verify`, then `npm publish --access public` in each package, in the order above), or put a granular automation token in the `npm` environment of `localaze-react-native` as `NPM_TOKEN` for that one release and delete it afterwards.
-3. On each package's settings page on npmjs.com, a trusted publisher: GitHub Actions, repository `localaze/localaze-react-native`, workflow `release.yml`, environment `npm`. Then *Require two-factor authentication and disallow tokens*, so CI is the only way a version is published.
+2. The first version of each package published once, because npm configures a trusted publisher only on a package that exists. Either publish 0.2.0 by hand from a clean checkout of the tag (`npm ci && npm run verify`, then `npm publish --access public` in each package, in the order above), or put a granular automation token in the `npm` environment of `localaze-js` as `NPM_TOKEN` for that one release and delete it afterwards.
+3. On each package's settings page on npmjs.com, a trusted publisher: GitHub Actions, repository `localaze/localaze-js`, workflow `release.yml`, environment `npm`. Then *Require two-factor authentication and disallow tokens*, so CI is the only way a version is published.
 
 ## When part of a release fails
 
