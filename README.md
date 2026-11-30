@@ -10,18 +10,19 @@ The specification the [Localaze](https://localaze.com) SDKs implement, and the f
 | [localaze-dart](https://github.com/localaze/localaze-dart) | Dart and Flutter |
 | [localaze-swift](https://github.com/localaze/localaze-swift) | iOS and macOS |
 | [localaze-kotlin](https://github.com/localaze/localaze-kotlin) | Android and the JVM |
+| [localaze-react-native](https://github.com/localaze/localaze-react-native) | React Native, Expo and React |
 
-Each SDK includes this repository as a git submodule at `contract/`, pinned to a commit, and runs its whole suite against it. Three implementations of one written contract, tested against one set of fixtures, is how a string renders the same on every platform.
+Each SDK includes this repository as a git submodule at `contract/`, pinned to a commit, and runs its whole suite against it. Four implementations of one written contract, tested against one set of fixtures, is how a string renders the same on every platform.
 
 | File | Contents |
 |---|---|
 | `runtime-contract.md` | **The runtime specification.** Catalog format, rendering, signature, update policy, fetching, resolution order, failure, configuration |
 | `generator-contract.md` | **The generator specification.** The command, its inputs and checks, and the generated source every platform emits |
-| `conformance.json` | Every case all three SDKs must pass, with the rule each one enforces |
+| `conformance.json` | Every case every SDK must pass, with the rule each one enforces |
 | `fixtures/` | The fixture project: manifest, signature, catalogs, expected renders, and the updates that exercise policy and refusal |
 | `stub-server/` | A stand-in for the Localaze read API over the fixtures, for the example apps: `dart run stub-server/serve.dart` |
 | `CLAUDE.md` | The rules every SDK follows |
-| `RELEASING.md` | How the three SDKs are versioned and released, together |
+| `RELEASING.md` | How the SDKs are versioned and released, together |
 | `scripts/` | The checks CI runs: the contract is well formed, and README code is code that compiles |
 
 ## The fixture files
@@ -80,7 +81,7 @@ These files are the only copy. Every SDK reads them through its `contract/` subm
 1. Write the rule in `runtime-contract.md` or `generator-contract.md` first.
 2. Add the fixture it needs.
 3. Add the case to `conformance.json`.
-4. Open a pull request here. CI checks the contract, then runs all three SDKs against it, so you see which ones the change would break.
-5. Once it merges, each SDK gets a pull request moving its `contract/` forward. Implement the case there, in **all three**.
+4. Open a pull request here. CI checks the contract, then runs every SDK against it, so you see which ones the change would break.
+5. Once it merges, each SDK gets a pull request moving its `contract/` forward. Implement the case there, in **every one**.
 
-A behaviour in one package and not the others is a defect, even when the odd one out is better. That is the promise the three SDKs make, and the suite is here to enforce it.
+A behaviour in one package and not the others is a defect, even when the odd one out is better. That is the promise the SDKs make, and the suite is here to enforce it.

@@ -1,6 +1,6 @@
 # Releasing the SDKs
 
-How the Dart, Swift and Kotlin SDKs are versioned and published. This file lives in `localaze-contract`, so every SDK repository has it at `contract/RELEASING.md`.
+How the Dart, Swift, Kotlin and React Native SDKs are versioned and published. This file lives in `localaze-contract`, so every SDK repository has it at `contract/RELEASING.md`.
 
 ## Where each one goes
 
@@ -9,14 +9,15 @@ How the Dart, Swift and Kotlin SDKs are versioned and published. This file lives
 | [`localaze-dart`](https://github.com/localaze/localaze-dart) | A git tag for now. pub.dev comes later | `git:` dependency at `ref: <version>` |
 | [`localaze-swift`](https://github.com/localaze/localaze-swift) | The tag itself; SwiftPM reads it from the repository. Listed on the Swift Package Index | `.package(url: "https://github.com/localaze/localaze-swift.git", from: "<version>")` |
 | [`localaze-kotlin`](https://github.com/localaze/localaze-kotlin) | Maven Central, group `dev.sharpy.localaze` | `implementation("dev.sharpy.localaze:localaze-android:<version>")` |
+| [`localaze-react-native`](https://github.com/localaze/localaze-react-native) | npm, scope `@localaze` | `npm install @localaze/react-native@<version> @localaze/core@<version>` |
 
 ## License
 
-MIT, copyright Sharabiddin Ahmayev. Every repository carries its own `LICENSE`, and the Maven POMs and the pubspecs declare it too. The Localaze platform these SDKs talk to is under a different licence; nothing here depends on it.
+MIT, copyright Sharabiddin Ahmayev. Every repository carries its own `LICENSE`, and the Maven POMs, the pubspecs and the npm manifests declare it too. The Localaze platform these SDKs talk to is under a different licence; nothing here depends on it.
 
 ## Versioning
 
-**One version for all three platforms.** The SDKs are promised to behave identically, and that promise is only checkable if "0.3.0" means the same contract on every platform. A change to one SDK is released as a new version of all of them, even when the others did not change.
+**One version for every platform.** The SDKs are promised to behave identically, and that promise is only checkable if "0.3.0" means the same contract on every platform. A change to one SDK is released as a new version of all of them, even when the others did not change.
 
 The version is semantic, and it is about the **package**, not about translation content. Content releases have their own versions, and a package version never moves because wording did.
 
@@ -30,7 +31,7 @@ The version is semantic, and it is about the **package**, not about translation 
 
 While the version is `0.x`, a minor may break, as semver allows. Leave `0.x` once an app has shipped on it.
 
-The first public version is **0.2.0**, not 0.1.0. The name `localaze` on pub.dev already has a 0.1.0 from an earlier package by the same owner, and pub.dev never reuses a version. All three platforms start at 0.2.0 to stay in step.
+The first public version is **0.2.0**, not 0.1.0. The name `localaze` on pub.dev already has a 0.1.0 from an earlier package by the same owner, and pub.dev never reuses a version. Every platform starts at 0.2.0 to stay in step.
 
 Every repository has a `CHANGELOG.md` per package. The top entry is `Unreleased` until the release is cut.
 
@@ -57,11 +58,15 @@ swift test
 (cd examples/android-app && ./verify-generated.sh)
 (cd android && ../gradlew -p . assembleRelease)
 (cd examples/android-app && ../../gradlew -p . assembleDebug)
+
+# localaze-react-native (Node 22+)
+npm ci
+npm run verify
 ```
 
 ## Cutting a release
 
-From the Localaze platform repository, which holds all four repositories as submodules:
+From the Localaze platform repository, which holds all five repositories as submodules:
 
 ```
 make release-sdk VERSION=0.2.0 DRY_RUN=1   # shows every change and tag, makes none
@@ -70,7 +75,7 @@ make release-sdk VERSION=0.2.0
 
 It refuses, with the reason, unless every submodule is on its repository's `main` with green CI, every SDK pins the same contract, the version is new and higher than the last, and every changelog has an `Unreleased` entry. It then sets the version in every manifest, dates the changelogs, commits and tags each repository, and waits for the release jobs. Each one reports published, accepted, or failed with the registry's reason. Running it again with the same version finishes only the platforms still missing it; nothing that was published is undone.
 
-Without the platform repository, the same steps by hand: set the version in every manifest below, turn each `Unreleased` heading into `<version> — <date>`, commit, then tag the same version in all four repositories and push the tags.
+Without the platform repository, the same steps by hand: set the version in every manifest below, turn each `Unreleased` heading into `<version> — <date>`, commit, then tag the same version in all five repositories and push the tags.
 
 | Package | Version lives in |
 |---|---|
@@ -79,8 +84,8 @@ Without the platform repository, the same steps by hand: set the version in ever
 | `Localaze` (Swift) | the tag only |
 | `localaze`, `localaze-generator` | `build.gradle.kts` (`version`) |
 | `localaze-android` | `android/build.gradle.kts` (`version`, and the core dependency's version) |
-| The examples | `examples/flutter_app/pubspec.yaml`, `examples/android-app/build.gradle.kts`; kept in step, never published |
-| The examples | `examples/flutter_app/pubspec.yaml`, `examples/android-app/build.gradle.kts`; kept in step, never published |
+| `@localaze/core`, `react`, `react-native`, `generator` | each `packages/*/package.json`: `version`, and the exact version of every `@localaze` package it depends on |
+| The examples | `examples/flutter_app/pubspec.yaml`, `examples/android-app/build.gradle.kts`, `examples/expo-app/package.json`; kept in step, never published |
 
 ## What each tag does
 
@@ -107,6 +112,14 @@ dependencies:
 ```
 
 `localaze_flutter` depends on `localaze` by a relative path inside the same checkout, so a Flutter app needs only that entry, and a Dart-only app uses `path: localaze` instead. When the packages move to pub.dev, that dependency becomes a version constraint and the release job runs `dart pub publish` through pub.dev's automated publishing from GitHub, with no stored token.
+
+**React Native.** The tag's release job checks the tag is on `main` and matches every `packages/*/package.json`, runs `npm run verify`, and publishes `@localaze/core`, `@localaze/react`, `@localaze/react-native` and `@localaze/generator` in that order, each with an npm provenance statement linking it to the commit and the workflow. It authenticates through npm's trusted publishing: GitHub's OIDC token, with no npm token stored.
+
+One-time setup, done once by the owner of the `@localaze` scope:
+
+1. The npm organisation `localaze`, which owns the `@localaze` scope.
+2. The first version of each package published once, because npm configures a trusted publisher only on a package that exists. Either publish 0.2.0 by hand from a clean checkout of the tag (`npm ci && npm run verify`, then `npm publish --access public` in each package, in the order above), or put a granular automation token in the `npm` environment of `localaze-react-native` as `NPM_TOKEN` for that one release and delete it afterwards.
+3. On each package's settings page on npmjs.com, a trusted publisher: GitHub Actions, repository `localaze/localaze-react-native`, workflow `release.yml`, environment `npm`. Then *Require two-factor authentication and disallow tokens*, so CI is the only way a version is published.
 
 ## When part of a release fails
 

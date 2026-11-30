@@ -17,8 +17,9 @@ Three runtime libraries that consuming apps depend on, one per platform, each in
 | `localaze-dart` | Dart / Flutter | `localaze` and `localaze_flutter` |
 | `localaze-swift` | Swift / iOS | the `Localaze` library and the `localaze-generate` executable |
 | `localaze-kotlin` | Kotlin / Android | `dev.sharpy.localaze:localaze`, `localaze-generator` and `localaze-android` |
+| `localaze-react-native` | TypeScript / React Native and React | `@localaze/core`, `@localaze/react`, `@localaze/react-native` and `@localaze/generator` |
 
-`localaze-contract`, this repository, is not a package. It holds the two written specifications all three implement — `runtime-contract.md` and `generator-contract.md` — the conformance cases, the fixture project they are all tested against, and the stub read API the example apps use.
+`localaze-contract`, this repository, is not a package. It holds the two written specifications every SDK implements — `runtime-contract.md` and `generator-contract.md` — the conformance cases, the fixture project they are all tested against, and the stub read API the example apps use.
 
 They are **libraries, not applications**. Nothing here has a UI or a container. The only `main` is each package's generator, a command a developer or CI runs at build time, kept in its own entry point so the runtime core never sees it. A library ships to a package registry, not as an image.
 
@@ -55,15 +56,15 @@ Internal functions may throw. The rule is about the boundary.
 
 ## Identical across platforms
 
-The three SDKs are promised to behave identically. That guarantee is only worth something if it is tested, so:
+The SDKs are promised to behave identically. That guarantee is only worth something if it is tested, so:
 
-- Every behaviour goes in `contract/runtime-contract.md` **first**, then into three implementations.
+- Every behaviour goes in `contract/runtime-contract.md` **first**, then into every implementation.
 - Every implementation is tested against the same fixture project in `contract/fixtures/`.
 - A behaviour that exists in one package and not the others is a defect, even when the odd one out is better.
 
-If a platform genuinely cannot do something the contract requires, change the contract for all three. Do not let one package drift and record it as a quirk — that is how a string renders differently on iOS than on Android, which is the failure the conformance suite exists to prevent.
+If a platform genuinely cannot do something the contract requires, change the contract for all of them. Do not let one package drift and record it as a quirk — that is how a string renders differently on iOS than on Android, which is the failure the conformance suite exists to prevent.
 
-Naming follows each platform's convention (`fetchIfAccepted` in Dart and Kotlin, `fetchIfAccepted()` in Swift; snake_case files in Dart, PascalCase in Swift and Kotlin). Shape is identical, spelling is native.
+Naming follows each platform's convention (`fetchIfAccepted` in Dart and Kotlin, `fetchIfAccepted()` in Swift; snake_case files in Dart, PascalCase in Swift and Kotlin, kebab-case in TypeScript). Shape is identical, spelling is native.
 
 ## No MF2 on the device
 
@@ -76,7 +77,7 @@ This is what keeps an MF2 runtime off the device — there is no maintained MF2 
 Transport and storage are **interfaces, injected**, never called directly from core logic.
 
 - No `dart:io` in `localaze-dart`'s core. It breaks Flutter Web, and it is what made the old inlined runtime impossible to unit test.
-- No `URLSession` reached for directly in Swift core logic, no `OkHttp` in Kotlin core logic.
+- No `URLSession` reached for directly in Swift core logic, no `OkHttp` in Kotlin core logic, no `fetch` in TypeScript core logic outside its `platform/` module.
 - Each package ships a default implementation for its platform, and tests substitute a fake.
 
 A runtime that can only be tested against a live server is a runtime that is not tested.
@@ -172,7 +173,7 @@ One unit of work per commit, as soon as it is complete and the build passes: one
 
 The message says what changed and why, in a sentence a reader of `git log` understands without the diff. Maintainers prefix it with the ticket key (`L10N-123: …`); a contribution does not need one.
 
-Releases follow `RELEASING.md`: one version for all three platforms.
+Releases follow `RELEASING.md`: one version for every platform.
 
 ## The server side
 

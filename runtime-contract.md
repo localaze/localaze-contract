@@ -1,6 +1,6 @@
 # The SDK runtime contract
 
-One specification, three implementations. Dart, Swift and Kotlin implement exactly what is written here, and they behave identically. A behaviour that exists in one package and not the others is a defect, even when the odd one out is better.
+One specification, four implementations. Dart, Swift, Kotlin and TypeScript implement exactly what is written here, and they behave identically. A behaviour that exists in one package and not the others is a defect, even when the odd one out is better.
 
 Everything here is exercised by `fixtures/` and enumerated in `conformance.json`.
 
@@ -85,7 +85,7 @@ That is the entire algorithm. If an implementation needs more than this, the pay
 | `NUMBER` | The platform's default integer or decimal rendering |
 | `DATETIME` | **ISO-8601, UTC**, unless the app supplies a formatter |
 
-**The default date rendering is deliberate and worth arguing with.** Locale-aware date formatting is what an app usually wants, but Dart, Swift and Kotlin do not agree on the output for a given locale — Foundation's rules are its own — so making it the default would break the one guarantee these SDKs exist to make. ISO-8601 in UTC is identical on all three and therefore testable. An app that wants a local format supplies `dateFormatter` in config, and accepts that it now owns the difference.
+**The default date rendering is deliberate and worth arguing with.** Locale-aware date formatting is what an app usually wants, but Dart, Swift and Kotlin do not agree on the output for a given locale — Foundation's rules are its own — so making it the default would break the one guarantee these SDKs exist to make. ISO-8601 in UTC is identical on every platform and therefore testable. An app that wants a local format supplies `dateFormatter` in config, and accepts that it now owns the difference.
 
 A missing argument is a compile error, because the accessor requires it. There is no runtime path for one.
 
@@ -237,14 +237,14 @@ A runtime testable only against a live server is a runtime that is not tested. E
 
 ## 11. Naming
 
-Shape is identical; spelling is native. The same key produces the same accessor name on all three platforms, or a developer moving between them has to relearn the API.
+Shape is identical; spelling is native. The same key produces the same accessor name on every platform, or a developer moving between them has to relearn the API.
 
-| Concept | Dart | Swift | Kotlin |
-|---|---|---|---|
-| Accessor for `inbox.unread` | `inboxUnread(count: 3)` | `inboxUnread(count: 3)` | `inboxUnread(count = 3)` |
-| Config | `LocalazeConfig` | `LocalazeConfig` | `LocalazeConfig` |
-| Policy value | `LocalazeUpdatePolicy.minorAndPatch` | `.minorAndPatch` | `LocalazeUpdatePolicy.MINOR_AND_PATCH` |
-| Files | `snake_case.dart` | `PascalCase.swift` | `PascalCase.kt` |
+| Concept | Dart | Swift | Kotlin | TypeScript |
+|---|---|---|---|---|
+| Accessor for `inbox.unread` | `inboxUnread(count: 3)` | `inboxUnread(count: 3)` | `inboxUnread(count = 3)` | `inboxUnread({ count: 3 })` |
+| Config | `LocalazeConfig` | `LocalazeConfig` | `LocalazeConfig` | `LocalazeConfig` |
+| Policy value | `LocalazeUpdatePolicy.minorAndPatch` | `.minorAndPatch` | `LocalazeUpdatePolicy.MINOR_AND_PATCH` | `LocalazeUpdatePolicy.minorAndPatch` |
+| Files | `snake_case.dart` | `PascalCase.swift` | `PascalCase.kt` | `kebab-case.ts` |
 
 Key to accessor: split on `.` and `_`, lower-camel the result. `auth.sign_out` becomes `authSignOut`.
 
@@ -252,7 +252,7 @@ Key to accessor: split on `.` and `_`, lower-camel the result. `auth.sign_out` b
 
 ## 12. Fixtures
 
-`fixtures/` holds one fixture project — `Postbox`, source `az`, languages `az` and `ru` — and is the single input all three packages are tested against. `conformance.json` enumerates the cases.
+`fixtures/` holds one fixture project — `Postbox`, source `az`, languages `az` and `ru` — and is the single input every package is tested against. `conformance.json` enumerates the cases.
 
 These files are the only copy of the fixture. The generators are tested against them too — see `generator-contract.md` §9.
 

@@ -1,6 +1,6 @@
 # The SDK generator contract
 
-One specification, three generators. Each SDK package ships a command that turns a published release into the **generated source** and the **catalogs** of `runtime-contract.md` §1. Dart, Swift and Kotlin implement exactly what is written here, and the generated code behaves identically on all three.
+One specification, a generator per platform. Each SDK package ships a command that turns a published release into the **generated source** and the **catalogs** of `runtime-contract.md` §1. Dart, Swift, Kotlin and TypeScript implement exactly what is written here, and the generated code behaves identically on every platform.
 
 Generation runs on a developer machine or in CI, never on a device. It is the only place in this folder that touches the network and the filesystem directly, which is why each generator is a separate entry point from its package's core.
 
@@ -13,8 +13,8 @@ It covers the manifest a generator reads, type safety and required translations,
 The server serves data, not source. It publishes a typed manifest and resolved catalogs; each package turns them into code for its own platform.
 
 - A generated file and the runtime it calls are versioned together. A generator change ships as a package upgrade, not as a server deploy that silently changes every app's next build.
-- The backend stays free of three code templates in three languages it does not compile.
-- The cost is three generators instead of one, which drift unless tested. §9 is how they are kept identical.
+- The backend stays free of a code template per language, in languages it does not compile.
+- The cost is a generator per platform instead of one, which drift unless tested. §9 is how they are kept identical.
 
 ---
 
@@ -106,19 +106,19 @@ Every accessor gets a documentation comment previewing the source-language text:
 
 **Name.** Split the key on `.`, `_` and `-`, drop empty segments, lower-camel the rest: `auth.sign_out` → `authSignOut`. The same rule names parameters: `user_name` → `userName`. The argument map passes the **original** name to the runtime, so the catalog is never affected by the spelling.
 
-A name reserved by the target language is escaped the way that language escapes it: backticks in Swift and Kotlin. Dart has no escape, so the name takes a trailing underscore: `in` → `in_`. That is the one place call sites differ, and only for a name no team would choose.
+A name reserved by the target language is escaped the way that language escapes it: backticks in Swift and Kotlin. Dart has no escape, so the name takes a trailing underscore: `in` → `in_`. TypeScript needs none: accessors are properties of the generated object and parameters are properties of one argument object, and both may be any identifier. That is the one place call sites differ, and only for a name no team would choose.
 
 **Shape.** A key with no parameters is a property, not a call. A key with parameters is a function taking each one, named and required, in manifest order. A key that selects passes its selector's value to the runtime as the plural selector. The selector is the first entry of `selectors` in the source language's catalog message, since the manifest says only that a message selects.
 
-The accessor reaches the runtime through `this` or `self` explicitly, so a parameter named `runtime` cannot shadow it.
+The accessor reaches the runtime through `this` or `self` explicitly, so a parameter named `runtime` cannot shadow it. In TypeScript it closes over the runtime instead, so an accessor still works when destructured (`const { inboxUnread } = t`), and parameters arrive as `args.runtime`, which shadows nothing.
 
 **Types.**
 
-| Manifest | Dart | Swift | Kotlin |
-|---|---|---|---|
-| `STRING` | `String` | `String` | `String` |
-| `NUMBER` | `num` | `some LocalazeNumber` | `Number` |
-| `DATETIME` | `DateTime` | `Date` | `java.time.Instant` |
+| Manifest | Dart | Swift | Kotlin | TypeScript |
+|---|---|---|---|---|
+| `STRING` | `String` | `String` | `String` | `string` |
+| `NUMBER` | `num` | `some LocalazeNumber` | `Number` | `number` |
+| `DATETIME` | `DateTime` | `Date` | `java.time.Instant` | `Date` |
 
 `NUMBER` takes integers and decimals on every platform, because a manifest cannot say which a message expects. Swift has no common numeric supertype, so the runtime package declares `LocalazeNumber`, adopted by the standard integer and floating-point types.
 
@@ -136,13 +136,13 @@ The manifest's `pluralRules` carries each language's categories as conditions ov
 | `i` | the integer part of `n` | an integer |
 | `v` | `0` when `x` is integral, otherwise `1` | an integer |
 
-`v` is an approximation. CLDR's `v` counts visible fraction digits, which a number type does not carry — `1.0` and `1` are the same `Double`. It is the same approximation on all three platforms, which is the property that matters.
+`v` is an approximation. CLDR's `v` counts visible fraction digits, which a number type does not carry — `1.0` and `1` are the same `Double`. It is the same approximation on every platform, which is the property that matters.
 
 **Guard.** A non-finite value, or one with `n ≥ 10^15`, resolves to no category, and the runtime renders the catch-all. That keeps every platform's integer conversion in range and keeps the result identical.
 
 **Declare only what is used.** An operand the conditions do not mention is not declared, so a generated file reports no warnings. A file that reports warnings is one a team excludes from analysis.
 
-**Translation per platform.** The server's syntax — `==`, `!=`, `>=`, `<=`, `%`, `&&`, `||`, `!` and parentheses — is valid as written in Dart. Two platforms need one rewrite each:
+**Translation per platform.** The server's syntax — `==`, `!=`, `>=`, `<=`, `%`, `&&`, `||`, `!` and parentheses — is valid as written in Dart and TypeScript. Two platforms need one rewrite each:
 
 | Platform | Rewrite | Why |
 |---|---|---|
@@ -166,7 +166,7 @@ That is what lets the generated file be checked in and reviewed, and what makes 
 Every generator is tested against `fixtures/manifest.json` and `fixtures/catalogs/`:
 
 - **Golden.** The output for the fixtures is checked in to each package. A test regenerates it and asserts the result is byte-identical. A change to generator output is therefore a reviewed diff, never an accident.
-- **Behaviour.** The checked-in output is compiled against the package and renders every row of `fixtures/expected-renders.json`. That is the cross-platform guarantee: the three generators agree because their output renders the same strings, not because their source looks alike.
+- **Behaviour.** The checked-in output is compiled against the package and renders every row of `fixtures/expected-renders.json`. That is the cross-platform guarantee: the generators agree because their output renders the same strings, not because their source looks alike.
 - **Failure.** Each row of §4 has a test asserting the generator exits non-zero, names the problem, and writes nothing.
 
 The cases are enumerated in `conformance.json` under the group `generator`.
