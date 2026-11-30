@@ -1,6 +1,6 @@
 # Localaze SDK contract
 
-The specification the [Localaze](https://localize.sharpy.dev) SDKs implement, and the fixtures they are all tested against. Not a package: nothing here is installed by an app.
+The specification the [Localaze](https://localaze.com) SDKs implement, and the fixtures they are all tested against. Not a package: nothing here is installed by an app.
 
 [![CI](https://github.com/localaze/localaze-contract/actions/workflows/ci.yml/badge.svg)](https://github.com/localaze/localaze-contract/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)

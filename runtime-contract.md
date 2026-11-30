@@ -211,7 +211,7 @@ Every option has a working default except the key. An app constructed with only 
 | Option | Default |
 |---|---|
 | `apiKey` | **Required** |
-| `baseUrl` | `https://localize.sharpy.dev` |
+| `baseUrl` | `https://localaze.com` |
 | `assetPath` | Platform default, documented per package |
 | `cacheDirectory` | Platform default; when unset, updates last for the session only |
 | `policy` | `minorAndPatch` |

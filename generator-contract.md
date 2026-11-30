@@ -26,7 +26,7 @@ The same options on every platform. Spelling is native — Dart `dart run locala
 |---|---|
 | `--key` | Integration key. Carries the project and the environment, so neither is an option |
 | `--version` | Release to generate from. **A build should pin it.** Omitted means the environment's live release |
-| `--base-url` | Default `https://localize.sharpy.dev` |
+| `--base-url` | Default `https://localaze.com` |
 | `--out` | The generated source file to write |
 | `--assets` | Directory the catalogs are written into, one `<language>.json` each |
 | `--allow-gaps` | Generate even when a translation is missing. For early development only |
