@@ -156,7 +156,7 @@ The platform guarantees a release marked minor or patch can never be signature-i
 
 - Authenticated with `X-Localaze-Key`. The key carries the project and the environment, so neither is a parameter and a staging build cannot read production.
 - **`If-None-Match` is sent** with the ETag held from the previous fetch. A `304` means keep what we have, and is a success, not a failure. The server's ETag is version-scoped, so a pinned version's tag never changes and a rollback returns the earlier tag rather than inventing a new one.
-- The order is: policy, then version check, then download, then signature check, then persist. Nothing is written before the signature passes.
+- The order is: policy, then version check, then download, then the catalog's version must match the accepted one, then signature check, then persist. Nothing is written before the signature passes.
 - **The download is the version the policy accepted.** `fetchIfAccepted` always sends `version=<accepted>`, where `<accepted>` is the app's pinned version or the one `/version` returned and the policy took. The catalog that arrives is applied only when its `version` field **equals** `<accepted>`. A catalog with another version, or with none, is a `failed` outcome naming both versions, and nothing is written. Without this, the policy judges one version and the app applies whatever the translations endpoint served next, which could be a release published in between, or a major.
 - **Fetching never blocks a screen.** The app renders from what it has; a new catalog applies when told to, or on next launch, per `applyImmediately`.
 
@@ -187,13 +187,13 @@ Level 4 is duplication and it earns its place. Without it, the first launch of a
 
 A cached catalog persists across launches and survives app upgrade. On upgrade the signature check runs again, because the generated code may now promise something the cached catalog does not have.
 
-**A cached catalog older than the bundled one is discarded.** An app upgrade ships a newer bundled catalog, and yesterday's cache must not win over it. When the cache loads, its `version` is compared with the bundled catalog's (§5, numerically), or with the compiled-in copy's when no bundled asset is readable. A cached version that is lower, or that does not parse, is ignored for the session and reported through `onDiagnostic`. An equal or higher one is kept, subject to the signature check above.
+**A cached catalog older than the bundled one is discarded.** An app upgrade ships a newer bundled catalog, and yesterday's cache must not win over it. When the cache loads, its `version` is compared with the bundled catalog's (§5, numerically), or with the compiled-in copy's when no bundled asset is readable. A cached version that is lower, or that does not parse, is ignored for the session and reported through `onDiagnostic`. An equal or higher one is kept, subject to the signature check above. When the bundled or compiled-in version itself does not parse, there is no floor and the cache is kept.
 
 ### The cache namespace
 
 **A cache entry belongs to one configuration.** Two configurations — a staging and a production key, or two base URLs — in one app, or one after the other across builds, never read each other's cache.
 
-- The **namespace** is the first 16 characters of the lowercase hexadecimal SHA-256 of the UTF-8 bytes of `baseUrl + "\n" + apiKey`. `baseUrl` is the configured one, or the default, with any trailing `/` removed; nothing else is normalised. For `https://localaze.com` and the key `demo-key` it is `85935ec9ad72b055`.
+- The **namespace** is the first 16 characters of the lowercase hexadecimal SHA-256 of the UTF-8 bytes of `baseUrl + "\n" + apiKey`. `baseUrl` is the configured one, or the default, with every trailing `/` removed (`https://x//` becomes `https://x`); nothing else is normalised. For `https://localaze.com` and the key `demo-key` it is `85935ec9ad72b055`.
 - The cache entry for a language is named `<namespace>-<language>`, and that name is what the runtime passes to the storage seam's cache methods in place of the bare language. A file-backed storage therefore keeps `<namespace>-<language>.json`. The bundled asset is still read by the bare language.
 - An entry under the bare language, written by an SDK before this rule, is **never read**. A default storage that can delete it cheaply does so when it writes the namespaced entry for that language.
 
