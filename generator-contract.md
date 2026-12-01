@@ -24,14 +24,16 @@ The same options on every platform. Spelling is native — Dart `dart run locala
 
 | Option | Meaning |
 |---|---|
-| `--key` | Integration key. Carries the project and the environment, so neither is an option |
+| `--key` | Integration key. Carries the project and the environment, so neither is an option. When it is not given, the environment variable `LOCALAZE_KEY` is read; when both are given, `--key` wins |
 | `--version` | Release to generate from. **A build should pin it.** Omitted means the environment's live release |
-| `--base-url` | Default `https://localaze.com` |
+| `--base-url` | Default `https://localaze.com`. Must be `https`, except to a local host (§3) |
 | `--out` | The generated source file to write |
 | `--assets` | Directory the catalogs are written into, one `<language>.json` each |
 | `--allow-gaps` | Generate even when a translation is missing. For early development only |
 | `--manifest`, `--catalogs` | Read a manifest file and a directory of catalogs instead of the server. For tests and offline builds. Replaces `--key`, `--version` and `--base-url` |
 | `--package` | Kotlin only: the package of the generated file |
+
+A key in `--key` shows in the process list and the shell history; CI should set `LOCALAZE_KEY` from a secret instead.
 
 Exit code `0` on success. On failure, exit `1` and print **every** problem, not the first — a team fixes them in one pass rather than one build at a time. A generator never leaves a half-written output: everything is checked before anything is written.
 
@@ -47,6 +49,13 @@ Exit code `0` on success. On failure, exit `1` and print **every** problem, not 
 Step 2 always pins to the version the manifest returned, **even when the caller did not pin**. A release published between the two requests would otherwise give a manifest from one version and catalogs from another.
 
 A non-200 is a failure, printed with its status and the server's problem `detail`. A `422` from the manifest prints each entry of `gaps`.
+
+The connection rules of `runtime-contract.md` §6 hold here as they do on a device, and each breach fails generation, naming it:
+
+- `--base-url` must be `https`, except `http` to `localhost`, `127.0.0.1`, `::1` or `10.0.2.2`. The check runs before any request.
+- A redirect to another origin is not followed. A same-origin redirect may be, at most five times.
+- A response body over 5 MiB (5 242 880 bytes) is refused. That is also the most a device will download, so a catalog the generator accepts is one the runtime can update.
+- Each request has a timeout of 30 seconds that covers the whole request, the body included.
 
 ### Offline
 
@@ -70,6 +79,9 @@ Generation fails, naming each problem, when:
 | An accessor name collides with a generated member (§5) | The same |
 | A key or parameter produces an empty identifier, one starting with a digit, or one with a character outside ASCII letters and digits | It cannot be compiled on every platform |
 | Two parameters of one message produce the same identifier | The accessor could not declare both |
+| `sourceLanguage`, or a language in `languages`, does not match `^[a-z]{2}(-[A-Za-z0-9]{2,8})*$` | The platform's own pattern for a language tag (`LanguageRequest`). A language becomes a file name and part of an identifier, so a code such as `../../package` would write outside `--assets` |
+| `sourceLanguage` is not one of `languages` | The generated code falls back to the source language's catalog, which would not exist |
+| A catalog's output path, resolved, is not inside `--assets` | Belt and braces behind the pattern above: no server-supplied value decides where a file is written |
 
 The server's strict manifest has already checked parameter types across languages. The generator does not repeat that check.
 
@@ -95,6 +107,15 @@ One file, in this order. Every platform emits the same sections with the same co
 6. **Compiled-in catalogs** — each language's catalog, embedded as an escaped string literal, byte-for-byte what was written to `--assets`. This is resolution level 4 of `runtime-contract.md` §7.
 
 Every accessor gets a documentation comment previewing the source-language text: the `*` variant, text parts verbatim and variables as `{$name}`, with newlines turned into spaces and cut at 80 characters.
+
+### Invisible and bidirectional characters
+
+Translated text and every other server-supplied value can carry characters that change how source *reads* without changing what it *does* (CVE-2021-42574, "Trojan Source"). The generated file holds none of them literally:
+
+- In a **string literal**, U+200B–U+200F, U+202A–U+202E and U+2066–U+2069 are written as the language's Unicode escape (`\u200B` in TypeScript, Swift `\u{200B}`, Kotlin `\u200B`, Dart `\u{200b}`). The value is unchanged, so the compiled-in catalog still equals the asset byte for byte.
+- In a **comment** — the header and the accessor previews — the same characters are removed.
+
+The catalogs written to `--assets` are data, not source, and keep them.
 
 ### Catalogs
 
@@ -149,7 +170,7 @@ The manifest's `pluralRules` carries each language's categories as conditions ov
 | Swift | `(n % k)` → `n.truncatingRemainder(dividingBy: k)` | Swift has no `%` on floating-point values |
 | Kotlin | every integer literal `k` → `k.0`, with `i` and `v` declared as `Double` | Kotlin will not compare a `Double` or a `Long` with an `Int` literal |
 
-**Resolver.** `plural(locale, value)` dispatches to one function per language. Each returns the first category whose condition holds, and no category otherwise. Categories are tested in name order, which is also the order the server emits them. Not every platform's JSON reader keeps an object's order, and CLDR categories are mutually exclusive, so name order changes nothing but makes every generator agree.
+**Resolver.** `plural(locale, value)` dispatches to one function per language. The function's name is built from the language with only ASCII letters and digits: split on `-` and `_`, remove every other character outside `[A-Za-z0-9]`, then capitalise each segment's first letter and lower-case the rest (`pt-BR` → `PtBr`), behind the platform's prefix. Each returns the first category whose condition holds, and no category otherwise. Categories are tested in name order, which is also the order the server emits them. Not every platform's JSON reader keeps an object's order, and CLDR categories are mutually exclusive, so name order changes nothing but makes every generator agree.
 
 ---
 

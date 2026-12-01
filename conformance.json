@@ -492,6 +492,48 @@
       "rule": "generator-contract.md §4, §7",
       "given": "A plural rule containing a character outside the operator set",
       "expect": "Exits non-zero naming the language. Nothing written"
+    },
+    {
+      "id": "generator.bad-language",
+      "group": "generator",
+      "rule": "generator-contract.md §4",
+      "given": "A manifest whose languages include \"pt_BR\" or \"EN\"",
+      "expect": "Exits non-zero naming the language and the pattern. Nothing written"
+    },
+    {
+      "id": "generator.path-traversal",
+      "group": "generator",
+      "rule": "generator-contract.md §4",
+      "given": "A manifest language \"../../package\", with a catalog for it",
+      "expect": "Exits non-zero naming the language. Nothing written, inside --assets or outside it"
+    },
+    {
+      "id": "generator.source-language-missing",
+      "group": "generator",
+      "rule": "generator-contract.md §4",
+      "given": "A manifest whose sourceLanguage is not in its languages",
+      "expect": "Exits non-zero naming the source language. Nothing written"
+    },
+    {
+      "id": "generator.http-base-url-refused",
+      "group": "generator",
+      "rule": "generator-contract.md §3",
+      "given": "--base-url http://example.com",
+      "expect": "Exits non-zero naming the URL before making any request. http://localhost is accepted"
+    },
+    {
+      "id": "generator.key-from-env",
+      "group": "generator",
+      "rule": "generator-contract.md §2",
+      "given": "LOCALAZE_KEY set and no --key; then both set",
+      "expect": "The requests carry LOCALAZE_KEY's value; with both, --key's"
+    },
+    {
+      "id": "generator.bidi-escaped",
+      "group": "generator",
+      "rule": "generator-contract.md §5",
+      "given": "Source-language text containing U+202E and U+200B",
+      "expect": "The generated file contains neither character literally. String literals escape them, so the compiled-in catalog still equals the asset; the preview comment drops them"
     }
   ]
 }
