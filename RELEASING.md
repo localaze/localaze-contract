@@ -6,7 +6,7 @@ How the Dart, Swift, Kotlin and JavaScript SDKs are versioned and published. Thi
 
 | Repository | Published to | Install |
 |---|---|---|
-| [`localaze-dart`](https://github.com/localaze/localaze-dart) | A git tag for now. pub.dev comes later | `git:` dependency at `ref: <version>` |
+| [`localaze-dart`](https://github.com/localaze/localaze-dart) | pub.dev: `localaze` and `localaze_flutter`, published by the tag's release job | `flutter pub add localaze_flutter`, or `dart pub add localaze` |
 | [`localaze-swift`](https://github.com/localaze/localaze-swift) | The tag itself; SwiftPM reads it from the repository. Listed on the Swift Package Index | `.package(url: "https://github.com/localaze/localaze-swift.git", from: "<version>")` |
 | [`localaze-kotlin`](https://github.com/localaze/localaze-kotlin) | Maven Central, group `com.localaze` | `implementation("com.localaze:localaze-android:<version>")` |
 | [`localaze-js`](https://github.com/localaze/localaze-js) | npm, scope `@localaze` | `npm install @localaze/web@<version> @localaze/core@<version>`, or `@localaze/react-native` |
