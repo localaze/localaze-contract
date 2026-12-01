@@ -16,7 +16,7 @@ Three runtime libraries that consuming apps depend on, one per platform, each in
 |---|---|---|
 | `localaze-dart` | Dart / Flutter | `localaze` and `localaze_flutter` |
 | `localaze-swift` | Swift / iOS | the `Localaze` library and the `localaze-generate` executable |
-| `localaze-kotlin` | Kotlin / Android | `dev.sharpy.localaze:localaze`, `localaze-generator` and `localaze-android` |
+| `localaze-kotlin` | Kotlin / Android | `com.localaze:localaze`, `localaze-generator` and `localaze-android` |
 | `localaze-js` | TypeScript / web, React, React Native | `@localaze/core`, `@localaze/react`, `@localaze/react-native`, `@localaze/web` and `@localaze/generator` |
 
 `localaze-contract`, this repository, is not a package. It holds the two written specifications every SDK implements — `runtime-contract.md` and `generator-contract.md` — the conformance cases, the fixture project they are all tested against, and the stub read API the example apps use.

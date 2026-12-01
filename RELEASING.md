@@ -8,7 +8,7 @@ How the Dart, Swift, Kotlin and JavaScript SDKs are versioned and published. Thi
 |---|---|---|
 | [`localaze-dart`](https://github.com/localaze/localaze-dart) | A git tag for now. pub.dev comes later | `git:` dependency at `ref: <version>` |
 | [`localaze-swift`](https://github.com/localaze/localaze-swift) | The tag itself; SwiftPM reads it from the repository. Listed on the Swift Package Index | `.package(url: "https://github.com/localaze/localaze-swift.git", from: "<version>")` |
-| [`localaze-kotlin`](https://github.com/localaze/localaze-kotlin) | Maven Central, group `dev.sharpy.localaze` | `implementation("dev.sharpy.localaze:localaze-android:<version>")` |
+| [`localaze-kotlin`](https://github.com/localaze/localaze-kotlin) | Maven Central, group `com.localaze` | `implementation("com.localaze:localaze-android:<version>")` |
 | [`localaze-js`](https://github.com/localaze/localaze-js) | npm, scope `@localaze` | `npm install @localaze/web@<version> @localaze/core@<version>`, or `@localaze/react-native` |
 
 ## License
@@ -91,9 +91,9 @@ Without the platform repository, the same steps by hand: set the version in ever
 
 **Kotlin.** The tag's release job (`.github/workflows/release.yml`) checks the tag is on `main` and matches both `build.gradle.kts` files, runs the tests, publishes the three artifacts signed into `build/staging-deploy/`, and `scripts/central-upload.sh` uploads that folder to the Central Portal as **one** deployment. Central validates it as a whole; a deployment that fails validation publishes nothing, and the job prints Central's reasons. An accepted version takes up to about thirty minutes to appear in search. CI runs the same path on every pull request with a throwaway key, stopping short of the upload.
 
-One-time setup, done once by the owner of the `dev.sharpy` namespace:
+One-time setup, done once by the owner of the `com.localaze` namespace (done 1 Dec 2026):
 
-1. A [Central Portal](https://central.sonatype.com) account, and the namespace `dev.sharpy` verified there with the DNS TXT record it asks for on `sharpy.dev`.
+1. A [Central Portal](https://central.sonatype.com) account, and the namespace `com.localaze` verified there with the DNS TXT record it asks for on `localaze.com`. The Kotlin code packages stay `dev.sharpy.localaze`; only the Maven group is `com.localaze`.
 2. A user token from the Portal (*View Account → Generate User Token*).
 3. A GPG key for signing, its public half sent to `keyserver.ubuntu.com` (`gpg --keyserver keyserver.ubuntu.com --send-keys <id>`), so Central can verify the signatures.
 4. Four secrets in the `maven-central` environment of `localaze-kotlin`, which only version tags can use: `CENTRAL_USERNAME` and `CENTRAL_PASSWORD` (the token), `LOCALAZE_SIGNING_KEY` (`gpg --armor --export-secret-keys <id>`) and `LOCALAZE_SIGNING_PASSWORD`.
