@@ -151,13 +151,24 @@ The platform guarantees a release marked minor or patch can never be signature-i
 | Call | Endpoint | Purpose |
 |---|---|---|
 | `currentVersion()` | `GET /api/v1/read/version` | What the key serves now. No translations, cheap enough for every launch. **A non-200 here is reported with its status**, exactly as on the translations path — a 401 is a wrong key, and without the status it is indistinguishable from a quiet network |
-| `fetchIfAccepted(language)` | `GET /api/v1/read/translations/{lang}?format=resolved` | One catalog |
-| pinned | `…&version=x.y.z` | A release that cannot move underneath a build |
+| `fetchIfAccepted(language)` | `GET /api/v1/read/translations/{lang}?format=resolved&version=x.y.z` | One catalog, always pinned to the version the policy accepted |
+| pinned | the same, with the app's `pinnedVersion` as `x.y.z` | A release that cannot move underneath a build |
 
 - Authenticated with `X-Localaze-Key`. The key carries the project and the environment, so neither is a parameter and a staging build cannot read production.
 - **`If-None-Match` is sent** with the ETag held from the previous fetch. A `304` means keep what we have, and is a success, not a failure. The server's ETag is version-scoped, so a pinned version's tag never changes and a rollback returns the earlier tag rather than inventing a new one.
 - The order is: policy, then version check, then download, then signature check, then persist. Nothing is written before the signature passes.
+- **The download is the version the policy accepted.** `fetchIfAccepted` always sends `version=<accepted>`, where `<accepted>` is the app's pinned version or the one `/version` returned and the policy took. The catalog that arrives is applied only when its `version` field **equals** `<accepted>`. A catalog with another version, or with none, is a `failed` outcome naming both versions, and nothing is written. Without this, the policy judges one version and the app applies whatever the translations endpoint served next, which could be a release published in between, or a major.
 - **Fetching never blocks a screen.** The app renders from what it has; a new catalog applies when told to, or on next launch, per `applyImmediately`.
+
+### The connection
+
+These hold for every request the runtime makes, and for the generators' requests too (`generator-contract.md` §3).
+
+- **`baseUrl` must be `https`.** The one exception is `http` to a host that never leaves the machine: `localhost`, `127.0.0.1`, `::1` (written `[::1]` in a URL) and `10.0.2.2`, which is how the Android emulator reaches its host. Hosts compare case-insensitively; anything else, including a URL with no host or that does not parse, is refused. The key travels in a header on every request, so a cleartext base URL hands it, and the catalogs, to anyone on the path.
+- **A refused `baseUrl` is a configuration error, not an exception.** The runtime reports it through `onDiagnostic` when it is constructed, naming the URL, and then makes **no request at all**: every fetch returns `failed` with a detail naming the URL. It never throws (§8).
+- **A redirect to another origin is not followed.** Origin is scheme, host and port. Such a redirect is a network failure, reported like one, and the key is never sent to the other origin. A redirect to the same origin may be followed, at most five times.
+- **A response body is capped at 5 MiB** (5 242 880 bytes). A larger one is a network failure. The default transport refuses a `Content-Length` over the cap before reading, and otherwise stops reading as soon as the cap is crossed, rather than buffering the whole body first.
+- **The timeout covers the whole request**: connecting, the headers and reading the body. A server that answers promptly and then trickles the body is a timeout, not a hang.
 
 ---
 
@@ -176,6 +187,18 @@ Level 4 is duplication and it earns its place. Without it, the first launch of a
 
 A cached catalog persists across launches and survives app upgrade. On upgrade the signature check runs again, because the generated code may now promise something the cached catalog does not have.
 
+**A cached catalog older than the bundled one is discarded.** An app upgrade ships a newer bundled catalog, and yesterday's cache must not win over it. When the cache loads, its `version` is compared with the bundled catalog's (§5, numerically), or with the compiled-in copy's when no bundled asset is readable. A cached version that is lower, or that does not parse, is ignored for the session and reported through `onDiagnostic`. An equal or higher one is kept, subject to the signature check above.
+
+### The cache namespace
+
+**A cache entry belongs to one configuration.** Two configurations — a staging and a production key, or two base URLs — in one app, or one after the other across builds, never read each other's cache.
+
+- The **namespace** is the first 16 characters of the lowercase hexadecimal SHA-256 of the UTF-8 bytes of `baseUrl + "\n" + apiKey`. `baseUrl` is the configured one, or the default, with any trailing `/` removed; nothing else is normalised. For `https://localaze.com` and the key `demo-key` it is `85935ec9ad72b055`.
+- The cache entry for a language is named `<namespace>-<language>`, and that name is what the runtime passes to the storage seam's cache methods in place of the bare language. A file-backed storage therefore keeps `<namespace>-<language>.json`. The bundled asset is still read by the bare language.
+- An entry under the bare language, written by an SDK before this rule, is **never read**. A default storage that can delete it cheaply does so when it writes the namespaced entry for that language.
+
+The namespace is a hash so that the key never appears in a file name or a storage key, and so that it has the same spelling on every platform.
+
 ---
 
 ## 8. Failure
@@ -185,6 +208,9 @@ A cached catalog persists across launches and survives app upgrade. On upgrade t
 | Failure | Result |
 |---|---|
 | Network unreachable, timeout, non-200 | Keep current content |
+| A cross-origin redirect, or a body over 5 MiB | Keep current content |
+| `baseUrl` not `https` and not a local host | No request is made. Keep current content |
+| A downloaded catalog whose `version` is not the one accepted | Keep current content, nothing written |
 | Malformed JSON, missing `messages` | Keep current content |
 | Unreadable or corrupt cache | Ignore the cache, fall through to bundled |
 | Missing or unreadable asset | Fall through to the compiled-in copy |
@@ -211,7 +237,7 @@ Every option has a working default except the key. An app constructed with only 
 | Option | Default |
 |---|---|
 | `apiKey` | **Required** |
-| `baseUrl` | `https://localaze.com` |
+| `baseUrl` | `https://localaze.com`. Must be `https`, except to the local hosts of §6 |
 | `assetPath` | Platform default, documented per package |
 | `cacheDirectory` | Platform default; when unset, updates last for the session only |
 | `policy` | `minorAndPatch` |

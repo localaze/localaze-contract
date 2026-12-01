@@ -186,6 +186,27 @@
       "expect": "The cache is not touched. Order is policy, version, download, signature, persist"
     },
     {
+      "id": "fetch.catalog-version-must-match",
+      "group": "fetch",
+      "rule": "contract §6 — the download is the version the policy accepted",
+      "given": "held 1.0.0, /version says 1.0.1, and the translations endpoint serves updates/minor-1.1.0-ru.json",
+      "expect": "The catalog request carries version=1.0.1. The 1.1.0 catalog is refused as failed, naming both versions. Nothing applied, nothing written"
+    },
+    {
+      "id": "fetch.cross-origin-redirect-refused",
+      "group": "fetch",
+      "rule": "contract §6, the connection",
+      "given": "The default transport, against a local server that answers with a redirect to another origin",
+      "expect": "A network failure. The other origin receives no request, so it never sees X-Localaze-Key. Current content kept, no throw"
+    },
+    {
+      "id": "fetch.body-capped",
+      "group": "fetch",
+      "rule": "contract §6, the connection",
+      "given": "The default transport, against a local server that answers 200 with a body over 5 MiB",
+      "expect": "A network failure, reported. Current content kept, nothing written, no throw"
+    },
+    {
       "id": "resolution.applied-over-cached-over-bundled",
       "group": "resolution",
       "rule": "contract §7",
@@ -219,6 +240,20 @@
       "rule": "works fully offline on first launch",
       "given": "Fresh install, no network, no cache",
       "expect": "Every key renders from the bundled asset with no request made"
+    },
+    {
+      "id": "resolution.cache-namespaced",
+      "group": "resolution",
+      "rule": "contract §7, the cache namespace",
+      "given": "A catalog cached under one apiKey, then a runtime with another apiKey or another baseUrl; and an entry stored under the bare language",
+      "expect": "Neither is read. The cache entry is named <namespace>-<language>, where the namespace for https://localaze.com and demo-key is 85935ec9ad72b055"
+    },
+    {
+      "id": "resolution.bundled-newer-than-cache",
+      "group": "resolution",
+      "rule": "contract §7",
+      "given": "A cached ru catalog at 1.0.1 and a bundled ru catalog at 1.1.0",
+      "expect": "The cache is ignored and reported. Rendering and the version in use come from the bundled 1.1.0"
     },
     {
       "id": "failure.network-unreachable",
@@ -317,6 +352,13 @@
       "rule": "contract §9",
       "given": "Any state",
       "expect": "The version currently rendering is readable, so an app can report it"
+    },
+    {
+      "id": "config.https-required",
+      "group": "config",
+      "rule": "contract §6, §9",
+      "given": "baseUrl http://example.com; then http://localhost:8787, http://127.0.0.1, http://[::1] and http://10.0.2.2:8787",
+      "expect": "The first is reported at construction, makes no request, and every fetch returns failed naming it, without throwing. The local hosts are accepted"
     },
     {
       "id": "purity.no-mf2-parser",
