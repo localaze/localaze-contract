@@ -20,7 +20,7 @@ Each SDK includes this repository as a git submodule at `contract/`, pinned to a
 | `generator-contract.md` | **The generator specification.** The command, its inputs and checks, and the generated source every platform emits |
 | `conformance.json` | Every case every SDK must pass, with the rule each one enforces |
 | `fixtures/` | The fixture project: manifest, signature, catalogs, expected renders, and the updates that exercise policy and refusal |
-| `stub-server/` | A stand-in for the Localaze read API over the fixtures, for the example apps: `dart run stub-server/serve.dart` |
+| `stub-server/` | A stand-in for the Localaze read API over the fixtures, for the example apps: `dart run stub-server/serve.dart`. It listens on loopback only; `--host 0.0.0.0` (or `LOCALAZE_STUB_HOST`) opens it to a physical device |
 | `CLAUDE.md` | The rules every SDK follows |
 | `RELEASING.md` | How the SDKs are versioned and released, together |
 | `scripts/` | The checks CI runs: the contract is well formed, and README code is code that compiles |

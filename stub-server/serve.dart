@@ -17,7 +17,13 @@
 /// Those are the only thing here the real server does not have, and they are
 /// under /control/ so the difference is obvious.
 ///
-/// Run:  dart run serve.dart [--port 8787]
+/// Run:  dart run serve.dart [--port 8787] [--host 127.0.0.1]
+///
+/// It listens on the loopback interface only, so nobody else on the network can
+/// read it or switch what it serves. An emulator reaches it anyway: the Android
+/// emulator's 10.0.2.2 and the iOS simulator both arrive on the host's
+/// loopback. A physical device on the same network needs `--host 0.0.0.0`, or
+/// `LOCALAZE_STUB_HOST=0.0.0.0`; the flag wins over the variable.
 ///
 /// No dependencies, so it needs no pub get.
 library;
@@ -84,6 +90,9 @@ late final Directory fixtures;
 
 Future<void> main(List<String> args) async {
   final port = _intArg(args, '--port') ?? 8787;
+  final host = _stringArg(args, '--host') ??
+      Platform.environment['LOCALAZE_STUB_HOST'] ??
+      InternetAddress.loopbackIPv4.address;
   // Beside this script, wherever it is run from: the contract's own checkout,
   // or the contract/ submodule inside an SDK repository.
   fixtures = Directory.fromUri(Platform.script.resolve('../fixtures/'));
@@ -95,8 +104,8 @@ Future<void> main(List<String> args) async {
     return;
   }
 
-  final server = await HttpServer.bind(InternetAddress.anyIPv4, port);
-  _printBanner(port);
+  final server = await HttpServer.bind(host, port);
+  _printBanner(host, port);
 
   await for (final request in server) {
     try {
@@ -312,14 +321,19 @@ void _log(HttpRequest request, int status, String note) {
 }
 
 int? _intArg(List<String> args, String name) {
-  final at = args.indexOf(name);
-  if (at == -1 || at + 1 >= args.length) return null;
-  return int.tryParse(args[at + 1]);
+  final value = _stringArg(args, name);
+  return value == null ? null : int.tryParse(value);
 }
 
-void _printBanner(int port) {
+String? _stringArg(List<String> args, String name) {
+  final at = args.indexOf(name);
+  if (at == -1 || at + 1 >= args.length) return null;
+  return args[at + 1];
+}
+
+void _printBanner(String host, int port) {
   stdout.writeln('''
-Localaze stub read API on http://localhost:$port
+Localaze stub read API on http://$host:$port
   API key: $apiKey
 
   GET /api/v1/read/manifest[?version=1.0.0]
