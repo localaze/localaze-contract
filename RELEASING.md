@@ -111,7 +111,7 @@ One-time setup, done once by the owner of the `com.localaze` namespace (done 1 D
 One-time setup, in `localaze-java`:
 
 1. The `com.localaze` namespace and the signing key are Kotlin's, above.
-2. The same four secrets as Kotlin's in its `maven-central` environment, which only version tags can use. The signing key and passphrase are there (8 Dec 2026); `CENTRAL_USERNAME` and `CENTRAL_PASSWORD` are owed.
+2. The same four secrets as Kotlin's in its `maven-central` environment, which only version tags can use (done 8 Dec 2026).
 3. A [Gradle Plugin Portal](https://plugins.gradle.org) account, and its API key in the `gradle-plugin-portal` environment as `GRADLE_PUBLISH_KEY` and `GRADLE_PUBLISH_SECRET` (done 8 Dec 2026).
 
 `make release-sdk` refuses to start while a secret either job reads is missing, so a release cannot publish the other platforms and then fail here.
