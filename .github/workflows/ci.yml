@@ -38,6 +38,10 @@ jobs:
           curl -sf -H 'X-Localaze-Key: demo-key' -o /dev/null http://localhost:8787/api/v1/read/manifest
           curl -sf -H 'X-Localaze-Key: demo-key' -o /dev/null 'http://localhost:8787/api/v1/read/translations/ru?format=resolved'
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8787/api/v1/read/version)" = 401
+          # Under a newer scenario every language carries its version, az included.
+          curl -sf -o /dev/null http://localhost:8787/control/serve/patch
+          curl -sf -H 'X-Localaze-Key: demo-key' 'http://localhost:8787/api/v1/read/translations/az?format=resolved' | grep -q '"version": "1.0.1"'
+          curl -sf -H 'X-Localaze-Key: demo-key' 'http://localhost:8787/api/v1/read/translations/az?format=resolved&version=1.0.0' | grep -q '"version": "1.0.0"'
 
   dart:
     name: Dart against this contract

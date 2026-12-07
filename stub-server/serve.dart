@@ -220,7 +220,7 @@ Future<void> _translations(HttpRequest request) async {
 
   final file = language == 'ru'
       ? ruFixture[scenario]!
-      : 'catalogs/az.json'; // no az update fixtures; a release rarely touches every language
+      : 'catalogs/az.json'; // no az update fixtures: its wording is the same in every scenario
 
   final raw = File('${fixtures.path}/$file');
   if (!raw.existsSync()) {
@@ -229,7 +229,13 @@ Future<void> _translations(HttpRequest request) async {
     return request.response.close();
   }
 
-  final body = raw.readAsStringSync();
+  // Every language of a release carries the release's version, including one
+  // whose wording did not change. Without this, a runtime that fetches every
+  // language would be handed az labelled 1.0.0 when it asked for 1.0.1.
+  var body = raw.readAsStringSync();
+  if (language != 'ru') {
+    body = body.replaceFirst('"version": "1.0.0"', '"version": "${scenario.version}"');
+  }
 
   // Version-scoped, exactly as the real server does it, so a pinned version's
   // tag never changes and a rollback returns the earlier tag rather than
