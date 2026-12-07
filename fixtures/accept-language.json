@@ -1,0 +1,33 @@
+{
+  "note": "Accept-Language into preferred tags, runtime-contract.md section 13. Each header must produce exactly its tags, in order. The tags are then matched by fixtures/locale-matching.json's rules.",
+  "rows": [
+    { "header": "ru-RU,ru;q=0.9,en-US;q=0.8,en;q=0.7", "tags": ["ru-RU", "ru", "en-US", "en"], "why": "a browser's usual header" },
+    { "header": "en;q=0.5, az", "tags": ["az", "en"], "why": "ordered by weight; a missing weight is 1" },
+    { "header": "ru;q=0.5, ru-RU;q=0.9", "tags": ["ru-RU", "ru"], "why": "ordered by weight, not by position" },
+    { "header": "de;q=0.8, fr;q=0.8, ru;q=0.8", "tags": ["de", "fr", "ru"], "why": "equal weights keep the order sent" },
+    { "header": "ru;q=0, az", "tags": ["az"], "why": "weight 0 is dropped" },
+    { "header": "ru;q=0.000, az", "tags": ["az"], "why": "weight 0 is dropped, however it is written" },
+    { "header": "*, ru;q=0.5", "tags": ["ru"], "why": "the wildcard is dropped" },
+    { "header": "*;q=0.9, ru", "tags": ["ru"], "why": "the wildcard is dropped, whatever its weight" },
+    { "header": "ru;Q=0.5, az", "tags": ["az", "ru"], "why": "the q is read in either case" },
+    { "header": "ru;q=0.500, az;q=1.000", "tags": ["az", "ru"], "why": "three decimals are allowed" },
+    { "header": "ru;q=1.5, az", "tags": ["az"], "why": "a weight above 1 is malformed; only that entry is skipped" },
+    { "header": "ru;q=1.001, az", "tags": ["az"], "why": "a weight above 1 is malformed" },
+    { "header": "ru;q=0.1234, az;q=0.5", "tags": ["az"], "why": "more than three decimals is malformed" },
+    { "header": "ru;q=abc, az", "tags": ["az"], "why": "a weight that is not a number is malformed" },
+    { "header": "ru;q=, az", "tags": ["az"], "why": "an empty weight is malformed" },
+    { "header": "ru;q=.5, az", "tags": ["az"], "why": "a weight starts with 0 or 1" },
+    { "header": "ru;level=1, az", "tags": ["az"], "why": "a parameter other than q is malformed" },
+    { "header": "  az  ;  q=0.9 ,ru", "tags": ["ru", "az"], "why": "whitespace around each part is ignored" },
+    { "header": "az-Latn-AZ;q=0.8, ru-RU", "tags": ["ru-RU", "az-Latn-AZ"], "why": "tags with a script and a region" },
+    { "header": "ru_RU, az", "tags": ["ru_RU", "az"], "why": "an underscore is accepted, since matching reads it as -" },
+    { "header": "ru-RU-x-private-12345678", "tags": ["ru-RU-x-private-12345678"], "why": "subtags of up to eight characters" },
+    { "header": "toolongtag, ru", "tags": ["ru"], "why": "a first subtag over eight letters is malformed" },
+    { "header": "1ru, ru", "tags": ["ru"], "why": "a first subtag is letters only" },
+    { "header": "ru-, az", "tags": ["az"], "why": "a separator needs a subtag after it" },
+    { "header": "ru.UTF-8, az", "tags": ["az"], "why": "a character outside letters, digits, - and _ is malformed" },
+    { "header": "", "tags": [], "why": "an empty header prefers nothing" },
+    { "header": ",,,", "tags": [], "why": "empty entries are skipped" },
+    { "header": "aa,ab,ac,ad,ae,af,ag,ah,ai,aj,ak,al,am,an,ao,ap,aq,ar,as,at,au,av,aw,ax,ay,az,ba,bb,bc,bd,be,bf,ru", "tags": ["aa", "ab", "ac", "ad", "ae", "af", "ag", "ah", "ai", "aj", "ak", "al", "am", "an", "ao", "ap", "aq", "ar", "as", "at", "au", "av", "aw", "ax", "ay", "az", "ba", "bb", "bc", "bd", "be", "bf"], "why": "only the first 32 entries are read; ru is the 33rd" }
+  ]
+}

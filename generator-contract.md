@@ -1,6 +1,6 @@
 # The SDK generator contract
 
-One specification, a generator per platform. Each SDK package ships a command that turns a published release into the **generated source** and the **catalogs** of `runtime-contract.md` §1. Dart, Swift, Kotlin and TypeScript implement exactly what is written here, and the generated code behaves identically on every platform.
+One specification, a generator per platform. Each SDK package ships a command that turns a published release into the **generated source** and the **catalogs** of `runtime-contract.md` §1. Dart, Swift, Kotlin, TypeScript and Java implement exactly what is written here, and the generated code behaves identically on every platform.
 
 Generation runs on a developer machine or in CI, never on a device. It is the only place in this folder that touches the network and the filesystem directly, which is why each generator is a separate entry point from its package's core.
 
@@ -20,7 +20,7 @@ The server serves data, not source. It publishes a typed manifest and resolved c
 
 ## 2. The command
 
-The same options on every platform. Spelling is native — Dart `dart run localaze:generate`, Swift `swift run localaze-generate`, Kotlin `java -jar localaze-generator.jar` — and the options are identical.
+The same options on every platform. Spelling is native — Dart `dart run localaze:generate`, Swift `swift run localaze-generate`, Kotlin `java -jar localaze-generator.jar`, Java `java -jar localaze-java-generator.jar` or its Maven and Gradle plugins — and the options are identical.
 
 | Option | Meaning |
 |---|---|
@@ -31,7 +31,7 @@ The same options on every platform. Spelling is native — Dart `dart run locala
 | `--assets` | Directory the catalogs are written into, one `<language>.json` each |
 | `--allow-gaps` | Generate even when a translation is missing. For early development only |
 | `--manifest`, `--catalogs` | Read a manifest file and a directory of catalogs instead of the server. For tests and offline builds. Replaces `--key`, `--version` and `--base-url` |
-| `--package` | Kotlin only: the package of the generated file |
+| `--package` | Kotlin and Java only: the package of the generated file |
 
 A key in `--key` shows in the process list and the shell history; CI should set `LOCALAZE_KEY` from a secret instead.
 
@@ -100,6 +100,8 @@ One file, in this order. Every platform emits the same sections with the same co
    - `forLocale(locale, config)` — builds the runtime with the signature, the plural resolver and the compiled-in catalog for `locale`, falling back to the source language's
    - `runtime` — exposed so the app can reach the update machinery
 
+   For a server runtime (`runtime-contract.md` §14) the type is built once, with every language, and its accessors render in the language the runtime is told is current. `forLocale(locale)` returns the same type fixed to one language and sharing that one runtime, so it costs nothing per call. The locale it is given goes through the matching of `runtime-contract.md` §13, aliases included.
+
    Those names are reserved, and so are `hashCode`, `toString`, `equals`, `runtimeType` and `noSuchMethod`, which a base type already has on at least one platform. A key whose accessor would take one fails generation on **every** platform, so a key set that generates for Dart also generates for Swift and Kotlin.
 3. **One accessor per key**, in manifest order (§6).
 4. **The signature** — every key with its parameter names and types, from the manifest.
@@ -112,7 +114,7 @@ Every accessor gets a documentation comment previewing the source-language text:
 
 Translated text and every other server-supplied value can carry characters that change how source *reads* without changing what it *does* (CVE-2021-42574, "Trojan Source"). The generated file holds none of them literally:
 
-- In a **string literal**, U+200B–U+200F, U+202A–U+202E and U+2066–U+2069 are written as the language's Unicode escape (`\u200B` in TypeScript, Swift `\u{200B}`, Kotlin `\u200B`, Dart `\u{200b}`). The value is unchanged, so the compiled-in catalog still equals the asset byte for byte.
+- In a **string literal**, U+200B–U+200F, U+202A–U+202E and U+2066–U+2069 are written as the language's Unicode escape (`\u200B` in TypeScript, Swift `\u{200B}`, Kotlin `\u200B`, Java `\u200B`, Dart `\u{200b}`). The value is unchanged, so the compiled-in catalog still equals the asset byte for byte.
 - In a **comment** — the header and the accessor previews — the same characters are removed.
 
 The catalogs written to `--assets` are data, not source, and keep them.
@@ -127,19 +129,21 @@ The catalogs written to `--assets` are data, not source, and keep them.
 
 **Name.** Split the key on `.`, `_` and `-`, drop empty segments, lower-camel the rest: `auth.sign_out` → `authSignOut`. The same rule names parameters: `user_name` → `userName`. The argument map passes the **original** name to the runtime, so the catalog is never affected by the spelling.
 
-A name reserved by the target language is escaped the way that language escapes it: backticks in Swift and Kotlin. Dart has no escape, so the name takes a trailing underscore: `in` → `in_`. TypeScript needs none: accessors are properties of the generated object and parameters are properties of one argument object, and both may be any identifier. That is the one place call sites differ, and only for a name no team would choose.
+A name reserved by the target language is escaped the way that language escapes it: backticks in Swift and Kotlin. Dart has no escape, so the name takes a trailing underscore: `in` → `in_`. Java has none either and does the same, for its reserved words and literals (`new` → `new_`, `true` → `true_`) and for the methods of `java.lang.Object` that an accessor could not declare or must not override: `getClass`, `notify`, `notifyAll`, `wait`, `clone` and `finalize` (`wait` → `wait_`). TypeScript needs none: accessors are properties of the generated object and parameters are properties of one argument object, and both may be any identifier. That is the one place call sites differ, and only for a name no team would choose.
 
-**Shape.** A key with no parameters is a property, not a call. A key with parameters is a function taking each one, named and required, in manifest order. A key that selects passes its selector's value to the runtime as the plural selector. The selector is the first entry of `selectors` in the source language's catalog message, since the manifest says only that a message selects.
+**Shape.** A key with no parameters is a property, not a call. Java has no properties, so there it is a method without arguments: `authSignOut()`. A key with parameters is a function taking each one, named and required, in manifest order. A key that selects passes its selector's value to the runtime as the plural selector. The selector is the first entry of `selectors` in the source language's catalog message, since the manifest says only that a message selects.
 
 The accessor reaches the runtime through `this` or `self` explicitly, so a parameter named `runtime` cannot shadow it. In TypeScript it closes over the runtime instead, so an accessor still works when destructured (`const { inboxUnread } = t`), and parameters arrive as `args.runtime`, which shadows nothing.
 
 **Types.**
 
-| Manifest | Dart | Swift | Kotlin | TypeScript |
-|---|---|---|---|---|
-| `STRING` | `String` | `String` | `String` | `string` |
-| `NUMBER` | `num` | `some LocalazeNumber` | `Number` | `number` |
-| `DATETIME` | `DateTime` | `Date` | `java.time.Instant` | `Date` |
+| Manifest | Dart | Swift | Kotlin | TypeScript | Java |
+|---|---|---|---|---|---|
+| `STRING` | `String` | `String` | `String` | `string` | `String` |
+| `NUMBER` | `num` | `some LocalazeNumber` | `Number` | `number` | `Number` |
+| `DATETIME` | `DateTime` | `Date` | `java.time.Instant` | `Date` | `java.time.Instant` |
+
+Java has no named arguments, so arguments are positional, in manifest order. The accessor's documentation comment names every parameter, because a call site does not.
 
 `NUMBER` takes integers and decimals on every platform, because a manifest cannot say which a message expects. Swift has no common numeric supertype, so the runtime package declares `LocalazeNumber`, adopted by the standard integer and floating-point types.
 
@@ -163,12 +167,14 @@ The manifest's `pluralRules` carries each language's categories as conditions ov
 
 **Declare only what is used.** An operand the conditions do not mention is not declared, so a generated file reports no warnings. A file that reports warnings is one a team excludes from analysis.
 
-**Translation per platform.** The server's syntax — `==`, `!=`, `>=`, `<=`, `%`, `&&`, `||`, `!` and parentheses — is valid as written in Dart and TypeScript. Two platforms need one rewrite each:
+**Translation per platform.** The server's syntax — `==`, `!=`, `>=`, `<=`, `%`, `&&`, `||`, `!` and parentheses — is valid as written in Dart, TypeScript and Java. Two platforms need one rewrite each:
 
 | Platform | Rewrite | Why |
 |---|---|---|
 | Swift | `(n % k)` → `n.truncatingRemainder(dividingBy: k)` | Swift has no `%` on floating-point values |
 | Kotlin | every integer literal `k` → `k.0`, with `i` and `v` declared as `Double` | Kotlin will not compare a `Double` or a `Long` with an `Int` literal |
+
+Java needs none. `%` is defined on `double` and an integer literal widens to it, so `i` and `v` are declared as `double` and the condition is used as written.
 
 **Resolver.** `plural(locale, value)` dispatches to one function per language. The function's name is built from the language with only ASCII letters and digits: split on `-` and `_`, remove every other character outside `[A-Za-z0-9]`, then capitalise each segment's first letter and lower-case the rest (`pt-BR` → `PtBr`), behind the platform's prefix. Each returns the first category whose condition holds, and no category otherwise. Categories are tested in name order, which is also the order the server emits them. Not every platform's JSON reader keeps an object's order, and CLDR categories are mutually exclusive, so name order changes nothing but makes every generator agree.
 

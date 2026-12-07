@@ -11,12 +11,13 @@ The specification the [Localaze](https://localaze.com) SDKs implement, and the f
 | [localaze-swift](https://github.com/localaze/localaze-swift) | iOS and macOS |
 | [localaze-kotlin](https://github.com/localaze/localaze-kotlin) | Android and the JVM |
 | [localaze-js](https://github.com/localaze/localaze-js) | Web, React, React Native and Expo |
+| [localaze-java](https://github.com/localaze/localaze-java) | Spring Boot and other Java services |
 
-Each SDK includes this repository as a git submodule at `contract/`, pinned to a commit, and runs its whole suite against it. Four implementations of one written contract, tested against one set of fixtures, is how a string renders the same on every platform.
+Each SDK includes this repository as a git submodule at `contract/`, pinned to a commit, and runs its whole suite against it. Five implementations of one written contract, tested against one set of fixtures, is how a string renders the same on every platform.
 
 | File | Contents |
 |---|---|
-| `runtime-contract.md` | **The runtime specification.** Catalog format, rendering, signature, update policy, fetching, resolution order, failure, configuration |
+| `runtime-contract.md` | **The runtime specification.** Catalog format, rendering, signature, update policy, fetching, resolution order, failure, configuration, choosing a locale, server runtimes |
 | `generator-contract.md` | **The generator specification.** The command, its inputs and checks, and the generated source every platform emits |
 | `conformance.json` | Every case every SDK must pass, with the rule each one enforces |
 | `fixtures/` | The fixture project: manifest, signature, catalogs, expected renders, and the updates that exercise policy and refusal |
@@ -35,6 +36,8 @@ Each SDK includes this repository as a git submodule at `contract/`, pinned to a
 | `fixtures/expected-renders.json` | Exact output every SDK must produce |
 | `fixtures/updates/` | Catalogs that exercise policy and signature refusal |
 | `fixtures/bundled/` | A partial asset, for per-key fallback |
+| `fixtures/locale-matching.json` | Choosing a locale: preferred tags, aliases, and the language each must choose |
+| `fixtures/accept-language.json` | `Accept-Language` headers and the preferred tags each must produce |
 
 ## The fixture project
 

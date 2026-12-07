@@ -1,5 +1,5 @@
 {
-  "note": "Every case here is implemented by all three packages against fixtures/. A case passing in one package and absent in another is a defect. See runtime-contract.md for the rule each case enforces.",
+  "note": "Every case here is implemented by every SDK against fixtures/. A case marked \"applies\": \"device\" binds only runtimes for one app on one device, and one marked \"applies\": \"server\" only server runtimes (runtime-contract.md section 14); a case without it binds every runtime. A case passing in one package and absent in another it applies to is a defect. See runtime-contract.md for the rule each case enforces.",
   "fixture": {
     "project": "Postbox",
     "sourceLanguage": "az",
@@ -78,7 +78,8 @@
       "group": "policy",
       "rule": "contract §5",
       "given": "held 1.1.0, offered 1.0.1",
-      "expect": "Refused. Downgrade is not an update"
+      "expect": "Refused. Downgrade is not an update",
+      "applies": "device"
     },
     {
       "id": "policy.same-version-is-up-to-date",
@@ -344,7 +345,8 @@
       "group": "config",
       "rule": "contract §9",
       "given": "A catalog accepted mid-session, default config",
-      "expect": "Rendering is unchanged until next launch. Text changing under a user mid-session is worse than being a launch out of date"
+      "expect": "Rendering is unchanged until next launch. Text changing under a user mid-session is worse than being a launch out of date",
+      "applies": "device"
     },
     {
       "id": "config.version-in-use-readable",
@@ -387,6 +389,170 @@
       "rule": "contract §10",
       "given": "The core source",
       "expect": "No direct network or filesystem call. Transport and storage arrive as injected interfaces"
+    },
+    {
+      "id": "locale.matching",
+      "group": "locale",
+      "rule": "contract §13 Matching",
+      "given": "fixtures/locale-matching.json, the matching table",
+      "expect": "Every row chooses its expected language, spelled as the release spells it"
+    },
+    {
+      "id": "locale.aliases",
+      "group": "locale",
+      "rule": "contract §13 Aliases",
+      "given": "fixtures/locale-matching.json, the aliases table",
+      "expect": "Every row chooses its expected language. An alias matches a whole value only, and the language it names still goes through matching"
+    },
+    {
+      "id": "locale.alias-to-nothing-reported",
+      "group": "locale",
+      "rule": "contract §13 Aliases",
+      "given": "The alias KLINGON → tlh in fixtures/locale-matching.json, whose language matches nothing the release carries",
+      "expect": "The alias is ignored, and onDiagnostic names it once, not on every match"
+    },
+    {
+      "id": "locale.never-throws",
+      "group": "locale",
+      "rule": "contract §8, §13",
+      "given": "Preferred tags that are empty, only whitespace, non-ASCII or thousands of characters long, and an empty list",
+      "expect": "Returns the next match or the fallback. Never throws"
+    },
+    {
+      "id": "locale.accept-language",
+      "group": "locale",
+      "rule": "contract §13 Accept-Language",
+      "given": "fixtures/accept-language.json",
+      "expect": "Every header produces exactly its listed tags, in order. A malformed entry is skipped and never fails the rest",
+      "applies": "server"
+    },
+    {
+      "id": "server.every-language",
+      "group": "server",
+      "rule": "contract §14.1",
+      "given": "One runtime, constructed once",
+      "expect": "Renders every row of fixtures/expected-renders.json, az and ru alike, without another runtime being built",
+      "applies": "server"
+    },
+    {
+      "id": "server.swap-is-atomic",
+      "group": "server",
+      "rule": "contract §14.1",
+      "given": "Many threads rendering every ru key while updates/patch-1.0.1-ru.json is applied",
+      "expect": "Every render returns its key's 1.0.0 text or its 1.0.1 text. No render waits for the update, fails, or returns the key",
+      "applies": "server"
+    },
+    {
+      "id": "server.languages-independent",
+      "group": "server",
+      "rule": "contract §14.1",
+      "given": "held 1.0.0; /version says 1.0.1; ru is served updates/patch-1.0.1-ru.json and az answers 500",
+      "expect": "ru is applied at 1.0.1. az stays at 1.0.0, and its failure is reported",
+      "applies": "server"
+    },
+    {
+      "id": "server.request-sees-one-release",
+      "group": "server",
+      "rule": "contract §14.2",
+      "given": "A request's view renders auth.sign_out in ru; updates/patch-1.0.1-ru.json is applied; the same view renders it again",
+      "expect": "Both renders are 'Выход', the 1.0.0 text. A view created after the update renders 'Выйти'",
+      "applies": "server"
+    },
+    {
+      "id": "server.no-network-at-start",
+      "group": "server",
+      "rule": "contract §14.3",
+      "given": "A runtime constructed and rendering every key, with a transport that records requests",
+      "expect": "No request is made before the first refresh is due",
+      "applies": "server"
+    },
+    {
+      "id": "server.refreshes-on-its-own",
+      "group": "server",
+      "rule": "contract §14.3",
+      "given": "A runtime left running past refreshInterval, on a fake clock",
+      "expect": "/version is requested without the app asking. Under policy none, nothing is requested at all",
+      "applies": "server"
+    },
+    {
+      "id": "server.wait-varied",
+      "group": "server",
+      "rule": "contract §14.3",
+      "given": "Many consecutive waits at the default refreshInterval",
+      "expect": "Every wait lies between 54 and 66 seconds, and they are not all equal",
+      "applies": "server"
+    },
+    {
+      "id": "server.backoff",
+      "group": "server",
+      "rule": "contract §14.3",
+      "given": "/version fails repeatedly, then succeeds",
+      "expect": "Each wait doubles and never exceeds 15 minutes. After the success the next wait is back to refreshInterval",
+      "applies": "server"
+    },
+    {
+      "id": "server.close-stops-refresh",
+      "group": "server",
+      "rule": "contract §14.3",
+      "given": "The runtime is closed, with and without a request in flight",
+      "expect": "No request starts afterwards. Closing does not wait longer than a request in flight takes to time out",
+      "applies": "server"
+    },
+    {
+      "id": "server.defaults",
+      "group": "server",
+      "rule": "contract §14.3",
+      "given": "Constructed with only an apiKey",
+      "expect": "applyImmediately is on, refreshInterval is 60 seconds, and nothing is written to storage",
+      "applies": "server"
+    },
+    {
+      "id": "server.health-informational",
+      "group": "server",
+      "rule": "contract §14.5",
+      "given": "The key is rejected with 401, then the server is unreachable, then an update is refused",
+      "expect": "The runtime's status reports each outcome with the versions, and never reports the service unhealthy",
+      "applies": "server"
+    },
+    {
+      "id": "rollback.followed",
+      "group": "rollback",
+      "rule": "contract §14.4",
+      "given": "generated from 1.0.0, holding updates/patch-1.0.1-ru.json; /version now says 1.0.0",
+      "expect": "fixtures/catalogs/ru.json is downloaded pinned to 1.0.0 and applied: auth.sign_out renders 'Выход'. Reported as applied, and onDiagnostic names 1.0.1 and 1.0.0",
+      "applies": "server"
+    },
+    {
+      "id": "rollback.across-a-minor",
+      "group": "rollback",
+      "rule": "contract §14.4",
+      "given": "generated from 1.0.0, holding updates/minor-1.1.0-ru.json, policy minorAndPatch; /version now says 1.0.1",
+      "expect": "updates/patch-1.0.1-ru.json is applied",
+      "applies": "server"
+    },
+    {
+      "id": "rollback.below-generated-refused",
+      "group": "rollback",
+      "rule": "contract §14.4",
+      "given": "generated from 1.0.0, holding updates/patch-1.0.1-ru.json; /version now says 0.9.0",
+      "expect": "Refused before any download. 1.0.1 stays",
+      "applies": "server"
+    },
+    {
+      "id": "rollback.signature-checked",
+      "group": "rollback",
+      "rule": "contract §14.4, §4",
+      "given": "generated from 1.0.0, holding updates/minor-1.1.0-ru.json; /version now says 1.0.2 and serves updates/retyped-1.0.2-ru.json",
+      "expect": "Refused by the signature check. 1.1.0 stays, and nothing is written",
+      "applies": "server"
+    },
+    {
+      "id": "rollback.pinned-not-followed",
+      "group": "rollback",
+      "rule": "contract §14.4",
+      "given": "pinnedVersion 1.0.1; /version says 1.0.0",
+      "expect": "Nothing changes. A pinned runtime follows no rollback",
+      "applies": "server"
     },
     {
       "id": "generator.golden",

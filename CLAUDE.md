@@ -1,6 +1,6 @@
 # Rules for the Localaze SDKs
 
-Applies to every SDK repository in [github.com/localaze](https://github.com/localaze): `localaze-dart`, `localaze-swift` and `localaze-kotlin`. Each one includes this repository as a submodule at `contract/`, so these rules are at `contract/CLAUDE.md` in every checkout. Anything specific to one platform lives in that repository's own `CLAUDE.md`.
+Applies to every SDK repository in [github.com/localaze](https://github.com/localaze): `localaze-dart`, `localaze-swift`, `localaze-kotlin`, `localaze-js` and `localaze-java`. Each one includes this repository as a submodule at `contract/`, so these rules are at `contract/CLAUDE.md` in every checkout. Anything specific to one platform lives in that repository's own `CLAUDE.md`.
 
 ## Session behavior
 
@@ -10,7 +10,7 @@ Applies to every SDK repository in [github.com/localaze](https://github.com/loca
 
 ## What these packages are
 
-Three runtime libraries that consuming apps depend on, one per platform, each in a repository of its own. Each also ships the generator that produces an app's typed source from a published release.
+Runtime libraries that consuming apps and services depend on, one per platform, each in a repository of its own. Each also ships the generator that produces an app's typed source from a published release.
 
 | Repository | Platform | Published as |
 |---|---|---|
@@ -18,6 +18,7 @@ Three runtime libraries that consuming apps depend on, one per platform, each in
 | `localaze-swift` | Swift / iOS | the `Localaze` library and the `localaze-generate` executable |
 | `localaze-kotlin` | Kotlin / Android | `com.localaze:localaze`, `localaze-generator` and `localaze-android` |
 | `localaze-js` | TypeScript / web, React, React Native | `@localaze/core`, `@localaze/react`, `@localaze/react-native`, `@localaze/web` and `@localaze/generator` |
+| `localaze-java` | Java / Spring Boot services | `com.localaze:localaze-java`, `localaze-java-generator`, `localaze-maven-plugin`, `localaze-spring-boot-starter`, and the Gradle plugin `com.localaze` |
 
 `localaze-contract`, this repository, is not a package. It holds the two written specifications every SDK implements — `runtime-contract.md` and `generator-contract.md` — the conformance cases, the fixture project they are all tested against, and the stub read API the example apps use.
 
@@ -64,7 +65,7 @@ The SDKs are promised to behave identically. That guarantee is only worth someth
 
 If a platform genuinely cannot do something the contract requires, change the contract for all of them. Do not let one package drift and record it as a quirk — that is how a string renders differently on iOS than on Android, which is the failure the conformance suite exists to prevent.
 
-Naming follows each platform's convention (`fetchIfAccepted` in Dart and Kotlin, `fetchIfAccepted()` in Swift; snake_case files in Dart, PascalCase in Swift and Kotlin, kebab-case in TypeScript). Shape is identical, spelling is native.
+Naming follows each platform's convention (`fetchIfAccepted` in Dart and Kotlin, `fetchIfAccepted()` in Swift; snake_case files in Dart, PascalCase in Swift, Kotlin and Java, kebab-case in TypeScript). Shape is identical, spelling is native.
 
 ## No MF2 on the device
 
@@ -77,7 +78,7 @@ This is what keeps an MF2 runtime off the device — there is no maintained MF2 
 Transport and storage are **interfaces, injected**, never called directly from core logic.
 
 - No `dart:io` in `localaze-dart`'s core. It breaks Flutter Web, and it is what made the old inlined runtime impossible to unit test.
-- No `URLSession` reached for directly in Swift core logic, no `OkHttp` in Kotlin core logic, no `fetch` in TypeScript core logic outside its `platform/` module.
+- No `URLSession` reached for directly in Swift core logic, no `OkHttp` in Kotlin core logic, no `fetch` in TypeScript core logic outside its `platform/` module, no `HttpClient` in Java core logic outside its default transport.
 - Each package ships a default implementation for its platform, and tests substitute a fake.
 
 A runtime that can only be tested against a live server is a runtime that is not tested.

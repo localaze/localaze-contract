@@ -1,0 +1,48 @@
+{
+  "note": "Choosing a locale, runtime-contract.md section 13. Each row gives preferred tags, most preferred first, and the language the matcher must return from 'supported'. The tables name their own supported languages: the fixture project's az and ru cannot show regions or siblings.",
+  "matching": {
+    "supported": ["az", "ru", "en", "pt-BR", "zh-Hant-TW"],
+    "fallback": "az",
+    "rows": [
+      { "preferred": ["ru"], "expect": "ru", "why": "exact" },
+      { "preferred": ["RU"], "expect": "ru", "why": "exact, case ignored" },
+      { "preferred": ["pt_br"], "expect": "pt-BR", "why": "exact, _ read as -, spelled as the release spells it" },
+      { "preferred": [" ru "], "expect": "ru", "why": "surrounding whitespace ignored" },
+      { "preferred": ["ru-RU"], "expect": "ru", "why": "language" },
+      { "preferred": ["EN-gb"], "expect": "en", "why": "language, case ignored" },
+      { "preferred": ["az-Latn-AZ"], "expect": "az", "why": "language of a tag with a script and a region" },
+      { "preferred": ["Ru-Cyrl-RU"], "expect": "ru", "why": "language of a tag with a script and a region" },
+      { "preferred": ["ru_RU.UTF-8"], "expect": "ru", "why": "language of a POSIX locale name" },
+      { "preferred": ["pt"], "expect": "pt-BR", "why": "sibling" },
+      { "preferred": ["pt-PT"], "expect": "pt-BR", "why": "sibling: another region of a language the release carries" },
+      { "preferred": ["zh"], "expect": "zh-Hant-TW", "why": "sibling" },
+      { "preferred": ["zh-Hant-HK"], "expect": "zh-Hant-TW", "why": "sibling" },
+      { "preferred": ["ru", "en"], "expect": "ru", "why": "the first preferred tag that matches wins" },
+      { "preferred": ["de", "ru"], "expect": "ru", "why": "a tag that matches nothing passes to the next" },
+      { "preferred": ["pt-PT", "ru"], "expect": "pt-BR", "why": "a sibling of the first tag beats an exact match of the second" },
+      { "preferred": ["en-US", "ru"], "expect": "en", "why": "the language of the first tag beats an exact match of the second" },
+      { "preferred": ["aze", "ru"], "expect": "ru", "why": "a language is a whole subtag: aze is not az" },
+      { "preferred": ["", "ru"], "expect": "ru", "why": "an empty tag matches nothing" },
+      { "preferred": ["!!", "ru"], "expect": "ru", "why": "a malformed tag matches nothing, and is not an error" },
+      { "preferred": ["de", "fr"], "expect": "az", "why": "fallback" },
+      { "preferred": [], "expect": "az", "why": "fallback when nothing is preferred" }
+    ]
+  },
+  "aliases": {
+    "supported": ["az", "ru", "en", "pt-BR", "zh-Hant-TW"],
+    "fallback": "en",
+    "map": { "AZE": "az", "Azerbaijani": "az", "RUS": "ru", "Portuguese": "pt", "KLINGON": "tlh" },
+    "reportedOnce": ["KLINGON"],
+    "rows": [
+      { "preferred": ["aze"], "expect": "az", "why": "alias, case ignored" },
+      { "preferred": [" Aze "], "expect": "az", "why": "alias, normalised" },
+      { "preferred": ["AZERBAIJANI"], "expect": "az", "why": "alias, case ignored" },
+      { "preferred": ["rus"], "expect": "ru", "why": "alias" },
+      { "preferred": ["Portuguese"], "expect": "pt-BR", "why": "the language an alias names still goes through matching" },
+      { "preferred": ["aze-AZ"], "expect": "en", "why": "an alias matches a whole value only" },
+      { "preferred": ["de", "RUS"], "expect": "ru", "why": "aliases apply to every preferred tag, not only the first" },
+      { "preferred": ["ru-RU"], "expect": "ru", "why": "a value no alias names is matched as usual" },
+      { "preferred": ["KLINGON", "ru"], "expect": "ru", "why": "an alias whose language matches nothing is ignored, and reported once" }
+    ]
+  }
+}

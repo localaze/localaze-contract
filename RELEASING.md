@@ -1,6 +1,6 @@
 # Releasing the SDKs
 
-How the Dart, Swift, Kotlin and JavaScript SDKs are versioned and published. This file lives in `localaze-contract`, so every SDK repository has it at `contract/RELEASING.md`.
+How the Dart, Swift, Kotlin, JavaScript and Java SDKs are versioned and published. This file lives in `localaze-contract`, so every SDK repository has it at `contract/RELEASING.md`.
 
 ## Where each one goes
 
@@ -10,6 +10,7 @@ How the Dart, Swift, Kotlin and JavaScript SDKs are versioned and published. Thi
 | [`localaze-swift`](https://github.com/localaze/localaze-swift) | The tag itself; SwiftPM reads it from the repository. Listed on the Swift Package Index | `.package(url: "https://github.com/localaze/localaze-swift.git", from: "<version>")` |
 | [`localaze-kotlin`](https://github.com/localaze/localaze-kotlin) | Maven Central, group `com.localaze` | `implementation("com.localaze:localaze-android:<version>")` |
 | [`localaze-js`](https://github.com/localaze/localaze-js) | npm, scope `@localaze` | `npm install @localaze/web@<version> @localaze/core@<version>`, or `@localaze/react-native` |
+| [`localaze-java`](https://github.com/localaze/localaze-java) | Maven Central, group `com.localaze`, and the Gradle Plugin Portal, from its first release (`LZ-119`) | `implementation("com.localaze:localaze-spring-boot-starter:<version>")` and the plugin `com.localaze` |
 
 ## License
 

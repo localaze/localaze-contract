@@ -1,10 +1,10 @@
 # The SDK runtime contract
 
-One specification, four implementations. Dart, Swift, Kotlin and TypeScript implement exactly what is written here, and they behave identically. A behaviour that exists in one package and not the others is a defect, even when the odd one out is better.
+One specification, five implementations. Dart, Swift, Kotlin, TypeScript and Java implement exactly what is written here, and they behave identically. A behaviour that exists in one package and not the others is a defect, even when the odd one out is better.
 
 Everything here is exercised by `fixtures/` and enumerated in `conformance.json`.
 
-It covers fetching, caching and working offline, the resolved payload, what major, minor and patch mean for an update, and the update policy.
+It covers fetching, caching and working offline, the resolved payload, what major, minor and patch mean for an update, the update policy, choosing a locale, and what changes for a runtime that serves many people from one process.
 
 ---
 
@@ -135,7 +135,7 @@ Policy is about **intent** — "we do not want minor updates in this build". The
 Rules that hold under every policy, including a range:
 
 - **A different major is refused.** The platform defines a major release as signature-breaking by construction, so its messages no longer take the parameters generated call sites pass. That is not a stale screen, it is a wrong one.
-- A version **older** than the one held is refused. Downgrade is not an update.
+- A version **older** than the one held is refused. Downgrade is not an update. The one exception is a server runtime following its environment's rollback (§14.4).
 - A refused update leaves the previous catalog in place.
 
 **The version the app already holds is `upToDate`, not a refusal.** Nothing was refused; the server and the app agree. Reporting it as `refusedByPolicy` reads, in a log and in a UI, as though the policy blocked something — which sends whoever is debugging to the wrong setting. This case is by far the most common outcome in production, so it is the one whose wording matters most.
@@ -248,6 +248,8 @@ Every option has a working default except the key. An app constructed with only 
 
 `applyImmediately` defaults to off because text changing under a user mid-session is worse than text being a launch out of date.
 
+A server runtime has defaults of its own, each with its reason, in §14.3.
+
 ---
 
 ## 10. Platform abstraction
@@ -265,14 +267,17 @@ A runtime testable only against a live server is a runtime that is not tested. E
 
 Shape is identical; spelling is native. The same key produces the same accessor name on every platform, or a developer moving between them has to relearn the API.
 
-| Concept | Dart | Swift | Kotlin | TypeScript |
-|---|---|---|---|---|
-| Accessor for `inbox.unread` | `inboxUnread(count: 3)` | `inboxUnread(count: 3)` | `inboxUnread(count = 3)` | `inboxUnread({ count: 3 })` |
-| Config | `LocalazeConfig` | `LocalazeConfig` | `LocalazeConfig` | `LocalazeConfig` |
-| Policy value | `LocalazeUpdatePolicy.minorAndPatch` | `.minorAndPatch` | `LocalazeUpdatePolicy.MINOR_AND_PATCH` | `LocalazeUpdatePolicy.minorAndPatch` |
-| Files | `snake_case.dart` | `PascalCase.swift` | `PascalCase.kt` | `kebab-case.ts` |
+| Concept | Dart | Swift | Kotlin | TypeScript | Java |
+|---|---|---|---|---|---|
+| Accessor for `inbox.unread` | `inboxUnread(count: 3)` | `inboxUnread(count: 3)` | `inboxUnread(count = 3)` | `inboxUnread({ count: 3 })` | `inboxUnread(3)` |
+| Accessor for `auth.sign_out` | `authSignOut` | `authSignOut` | `authSignOut` | `authSignOut` | `authSignOut()` |
+| Config | `LocalazeConfig` | `LocalazeConfig` | `LocalazeConfig` | `LocalazeConfig` | `LocalazeConfig` |
+| Policy value | `LocalazeUpdatePolicy.minorAndPatch` | `.minorAndPatch` | `LocalazeUpdatePolicy.MINOR_AND_PATCH` | `LocalazeUpdatePolicy.minorAndPatch` | `LocalazeUpdatePolicy.MINOR_AND_PATCH` |
+| Files | `snake_case.dart` | `PascalCase.swift` | `PascalCase.kt` | `kebab-case.ts` | `PascalCase.java` |
 
 Key to accessor: split on `.` and `_`, lower-camel the result. `auth.sign_out` becomes `authSignOut`.
+
+Java is the one platform where call sites differ in shape, and only because the language has neither named arguments nor properties. Arguments are passed in manifest order, and a key without parameters is a method without arguments.
 
 ---
 
@@ -283,3 +288,104 @@ Key to accessor: split on `.` and `_`, lower-camel the result. `auth.sign_out` b
 These files are the only copy of the fixture. The generators are tested against them too — see `generator-contract.md` §9.
 
 The Azerbaijani plural variants `one` and `*` carry identical text. That is correct, not an oversight — Azerbaijani does not inflect the noun after a numeral — and it is why the Russian message carries the selection assertions.
+
+`fixtures/locale-matching.json` and `fixtures/accept-language.json` hold the tables for §13. They name their own supported languages rather than the fixture project's two, because matching needs regions and siblings that `az` and `ru` alone cannot show.
+
+---
+
+## 13. Choosing a locale
+
+A person arrives with a list of languages they would accept, most preferred first: a device's settings, an `Accept-Language` header, a value an app stored for them. A release carries a fixed set. Every SDK that chooses between the two does it this way, so one person gets one language whichever platform asks.
+
+### Matching
+
+The inputs are:
+- the preferred tags, in order;
+- the languages the release carries (`supportedLocales`, in the manifest's order);
+- a fallback;
+- optionally, the app's aliases.
+
+Tags are compared after **normalisation**: surrounding whitespace is ignored, `_` is read as `-`, and case is ignored. `ru_RU`, `ru-ru` and ` RU-RU ` are the same tag. The **language** of a tag is its first subtag: `az` for `az-Latn-AZ`, `ru` for `ru_RU.UTF-8`.
+
+For each preferred tag, in order:
+
+1. If an alias names it, it is replaced by the alias's language.
+2. **Exact.** A supported language equal to it.
+3. **Language.** A supported language equal to its language alone: `ru-RU` takes `ru`, `az-Latn-AZ` takes `az`.
+4. **Sibling.** The first supported language, in supported order, with the same language: `pt` takes `pt-BR`, and so does `pt-PT` when the release carries only `pt-BR`.
+
+The first step to find a language gives the result. Only when none of them does is the next preferred tag tried. When no preferred tag matches, the result is the fallback.
+
+The result is spelled as the release spells it, never as the input did, and it is always a language the release carries. A tag that matches nothing, however malformed, is passed over, never an error.
+
+### Aliases
+
+An app's own data does not always hold language tags. A database column may hold `AZE`, `RUS` or `Azerbaijani`. An app may give aliases, each mapping one of its own values to a language the release carries.
+
+- An alias is compared like a tag, normalised, and only as a whole value. An alias `AZE` matches `aze` and ` Aze `, and not `aze-AZ`.
+- Aliases are applied before matching, so the language an alias names still goes through steps 2 to 4.
+- An alias whose language matches nothing the release carries, by steps 2 to 4, is ignored and reported through `onDiagnostic` once.
+
+Aliases are configuration, not code, because every application's data spells languages its own way.
+
+### `Accept-Language`
+
+A runtime that reads the HTTP header (RFC 9110 §12.5.4) turns it into preferred tags like this:
+
+- Entries are separated by commas. Each is a tag, optionally followed by `;q=` (the `q` in either case) and a weight from `0` to `1` with at most three decimals. Whitespace around each part is ignored.
+- A tag is one to eight letters, then any number of subtags of one to eight letters or digits, each after a `-` or an `_`. An entry with any other parameter than `q` is malformed.
+- A missing weight is `1`. An entry whose tag or weight is malformed is skipped, and the rest of the header still counts.
+- Entries with weight `0`, and the wildcard `*`, are dropped.
+- The rest are ordered by weight, highest first. Equal weights keep the order they were sent in.
+- Only the first 32 entries that are not empty are read. A longer header costs no more to parse than that.
+
+The resulting tags are then matched as above.
+
+---
+
+## 14. Server runtimes
+
+Everything above describes one app on one device, showing one person one language. A **server runtime** renders for many people at once, in every language the release carries, from many threads, and restarts only when it is deployed. Today that is the Java SDK. Sections 1 to 13 hold for it too, except where this section says otherwise.
+
+### 14.1 One runtime, every language
+
+- One runtime holds a catalog for every supported language and renders any of them. The language is chosen per call (§13); it is not a property of the runtime.
+- Each language's catalog is replaced whole. A reader on another thread sees the old catalog or the new one, never a mixture, and never waits for a writer.
+- Languages are fetched and checked independently. A catalog refused in one language does not hold back another.
+
+### 14.2 One response, one release
+
+Every string a request renders in one language comes from one catalog. A catalog applied while the request is in flight does not change the strings that request goes on to render. A platform does this by giving each request a view that keeps the catalog it first read.
+
+That is what makes applying updates immediately safe on a server. The objection to it on a device, text changing under a person mid-session, does not arise when the session is one request.
+
+### 14.3 Updates in the background
+
+- A server runtime checks for updates on its own, every `refreshInterval`. Each wait is varied at random by up to a tenth of the interval, so many instances do not poll in step.
+- After a failed check, the wait doubles each time, up to 15 minutes. It returns to `refreshInterval` after a success.
+- The network is never on the path that starts the application or that renders a string. A server starts on its bundled and compiled-in catalogs, and takes its first update once it is running.
+- Refresh runs on a thread the runtime owns, which stops when the runtime is closed.
+
+Defaults that differ from §9:
+
+| Option | Server default | Why |
+|---|---|---|
+| `applyImmediately` | `true` | A request is the session, and §14.2 keeps each one consistent. "Next launch" on a server can be weeks away |
+| `cacheDirectory` | unset | Server filesystems are often read-only and are rebuilt on every deployment. The bundled catalogs ship with the application, and a fresh instance fetches within one interval |
+| `refreshInterval` | 60 seconds | Server only. `/version` carries no translations and is cheap enough to ask often; a catalog is downloaded only when it names a version to take |
+
+### 14.4 Following a rollback
+
+Rolling an environment back points it at an earlier release, and `/version` then returns that release. A runtime that already took the later release refuses the earlier one as a downgrade (§5) and keeps the later one: a device until a newer release replaces it, a server until it restarts, and a server may run for weeks. So a server runtime that is not pinned applies a version **lower** than the one it holds when all of these hold:
+
+- it is the environment's live release, as `/version` returned it;
+- it is not lower than the version the code was generated from;
+- it is the version the code was generated from, or one the policy would accept as an update of that version. Under `none`, then, nothing is followed, because nothing was taken.
+
+A runtime never holds a major other than the one it was generated from, so a rollback this allows never crosses a major.
+
+The download, the version match and the signature check of §6 then run as for any update. A refusal at any of them leaves the current catalog in place. The outcome is reported as applied, and `onDiagnostic` names both versions, so a log shows that a rollback happened rather than an update.
+
+### 14.5 Health
+
+A server runtime never reports its service unhealthy because Localaze is unreachable, an update was refused, or the key was rejected. Wherever a platform reports health, Localaze's part is informational: the versions and the last outcome. An outage of the translation service means stale strings, and must not take instances out of a load balancer.

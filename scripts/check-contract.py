@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Checks the contract is well formed before any SDK is run against it.
 
-Every .json file parses, every conformance case has a unique id, a group and
-an expectation, and every fixture a case names exists. A malformed contract
-would otherwise surface as three SDKs failing in three different ways.
+Every .json file parses, every conformance case has a unique id, a group, an
+expectation and at most a known "applies", and every fixture a case names
+exists. A malformed contract would otherwise surface as five SDKs failing in
+five different ways.
 """
 import json
 import pathlib
@@ -34,6 +35,9 @@ for case in cases:
     for field in ("group", "expect"):
         if not case.get(field):
             problems.append(f"{case_id} has no {field}")
+    # A misspelt "applies" would silently exempt every runtime from the case.
+    if case.get("applies") not in (None, "device", "server"):
+        problems.append(f"{case_id} applies to {case['applies']!r}: use device or server, or leave it out for both")
     for value in case.values():
         for named in re.findall(r"fixtures/[\w./-]*\w", value if isinstance(value, str) else ""):
             if not (root / named).exists():
