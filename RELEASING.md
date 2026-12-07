@@ -10,7 +10,7 @@ How the Dart, Swift, Kotlin, JavaScript and Java SDKs are versioned and publishe
 | [`localaze-swift`](https://github.com/localaze/localaze-swift) | The tag itself; SwiftPM reads it from the repository. Listed on the Swift Package Index | `.package(url: "https://github.com/localaze/localaze-swift.git", from: "<version>")` |
 | [`localaze-kotlin`](https://github.com/localaze/localaze-kotlin) | Maven Central, group `com.localaze` | `implementation("com.localaze:localaze-android:<version>")` |
 | [`localaze-js`](https://github.com/localaze/localaze-js) | npm, scope `@localaze` | `npm install @localaze/web@<version> @localaze/core@<version>`, or `@localaze/react-native` |
-| [`localaze-java`](https://github.com/localaze/localaze-java) | Maven Central, group `com.localaze`, and the Gradle Plugin Portal, from its first release (`LZ-119`) | `implementation("com.localaze:localaze-spring-boot-starter:<version>")` and the plugin `com.localaze` |
+| [`localaze-java`](https://github.com/localaze/localaze-java) | Maven Central, group `com.localaze`, and the Gradle plugin `com.localaze` on the Gradle Plugin Portal | `implementation("com.localaze:localaze-spring-boot-starter:<version>")` and the plugin `com.localaze` |
 
 ## License
 
@@ -63,11 +63,15 @@ swift test
 # localaze-js (Node 22+)
 npm ci
 npm run verify
+
+# localaze-java (JDK 17+; the example services also need Dart, for the stub server)
+./gradlew build
+examples/run-against-stub.sh
 ```
 
 ## Cutting a release
 
-From the Localaze platform repository, which holds all five repositories as submodules:
+From the Localaze platform repository, which holds every repository as a submodule:
 
 ```
 make release-sdk VERSION=0.2.0 DRY_RUN=1   # shows every change and tag, makes none
@@ -76,7 +80,7 @@ make release-sdk VERSION=0.2.0
 
 It refuses, with the reason, unless every submodule is on its repository's `main` with green CI, every SDK pins the same contract, the version is new and higher than the last, and every changelog has an `Unreleased` entry. It then sets the version in every manifest, dates the changelogs, commits and tags each repository, and waits for the release jobs. Each one reports published, accepted, or failed with the registry's reason. Running it again with the same version finishes only the platforms still missing it; nothing that was published is undone.
 
-Without the platform repository, the same steps by hand: set the version in every manifest below, turn each `Unreleased` heading into `<version> — <date>`, commit, then tag the same version in all five repositories and push the tags.
+Without the platform repository, the same steps by hand: set the version in every manifest below, turn each `Unreleased` heading into `<version> — <date>`, commit, then tag the same version in every repository and push the tags.
 
 | Package | Version lives in |
 |---|---|
@@ -86,7 +90,10 @@ Without the platform repository, the same steps by hand: set the version in ever
 | `localaze`, `localaze-generator` | `build.gradle.kts` (`version`) |
 | `localaze-android` | `android/build.gradle.kts` (`version`, and the core dependency's version) |
 | `@localaze/core`, `react`, `react-native`, `generator` | each `packages/*/package.json`: `version`, and the exact version of every `@localaze` package it depends on |
-| The examples | `examples/flutter_app/pubspec.yaml`, `examples/android-app/build.gradle.kts`, `examples/expo-app/package.json`; kept in step, never published |
+| `localaze-java`, `localaze-java-generator`, `localaze-spring-boot-starter`, the Gradle plugin | `build.gradle.kts` (`version`) |
+| `localaze-maven-plugin` | `maven-plugin/pom.xml` (`version`), equal to the Gradle build's |
+| The examples | `examples/flutter_app/pubspec.yaml`, `examples/android-app/build.gradle.kts`, `examples/expo-app/package.json`, and in `localaze-java` `examples/maven-service/pom.xml` and `examples/gradle-service/build.gradle.kts`; kept in step, never published |
+| Install snippets | `localaze-java`'s `README.md` and the generator's and both plugins' READMEs name the version |
 
 ## What each tag does
 
@@ -98,6 +105,16 @@ One-time setup, done once by the owner of the `com.localaze` namespace (done 1 D
 2. A user token from the Portal (*View Account → Generate User Token*).
 3. A GPG key for signing, its public half sent to `keyserver.ubuntu.com` (`gpg --keyserver keyserver.ubuntu.com --send-keys <id>`), so Central can verify the signatures.
 4. Four secrets in the `maven-central` environment of `localaze-kotlin`, which only version tags can use: `CENTRAL_USERNAME` and `CENTRAL_PASSWORD` (the token), `LOCALAZE_SIGNING_KEY` (`gpg --armor --export-secret-keys <id>`) and `LOCALAZE_SIGNING_PASSWORD`.
+
+**Java.** The tag's release job checks the tag is on `main` and matches `build.gradle.kts` and `maven-plugin/pom.xml`, builds and tests everything, then stages all six artifacts signed into `build/staging-deploy/`: the runtime, the generator, the starter, the Gradle plugin and its marker through Gradle, and the Maven plugin through Maven. `scripts/central-upload.sh` checks every file is signed and checksummed and every jar has sources and javadoc, and uploads the folder to the Central Portal as **one** deployment, as Kotlin's does. A second job, once Central has accepted it, publishes the Gradle plugin to the Gradle Plugin Portal, which serves the plugin's dependencies from Central. CI runs the Central half on every pull request with a throwaway key, stopping short of the upload; the Portal cannot be rehearsed, since it takes no snapshot and validates only with a real key.
+
+One-time setup, in `localaze-java`:
+
+1. The `com.localaze` namespace and the signing key are Kotlin's, above.
+2. The same four secrets as Kotlin's in its `maven-central` environment, which only version tags can use. The signing key and passphrase are there (8 Dec 2026); `CENTRAL_USERNAME` and `CENTRAL_PASSWORD` are owed.
+3. A [Gradle Plugin Portal](https://plugins.gradle.org) account, and its API key in the `gradle-plugin-portal` environment as `GRADLE_PUBLISH_KEY` and `GRADLE_PUBLISH_SECRET` (done 8 Dec 2026).
+
+`make release-sdk` refuses to start while a secret either job reads is missing, so a release cannot publish the other platforms and then fail here.
 
 **Swift.** Nothing is uploaded: the tag is the release. Its job checks the tag is on `main`, and creates the GitHub release with the changelog entry as notes. The Swift Package Index picks the tag up on its own.
 
