@@ -25,6 +25,8 @@ import re
 import sys
 import textwrap
 
+# Languages whose blocks must be compiled code or say why not.
+POLICED = r"(dart|swift|kotlin|kts|java)"
 MARKER = re.compile(r"<!--\s*snippet:\s*(?P<file>[^#\s]+)#(?P<name>[\w-]+)\s*-->\s*\n```[\w-]*\n(?P<body>.*?)\n```", re.S)
 
 
@@ -58,10 +60,10 @@ def check(readme: pathlib.Path) -> list[str]:
             problems.append(f"{label} has no '#region {match['name']}' … '#endregion {match['name']}' in the file")
         elif match["body"].strip("\n") != expected:
             problems.append(f"{label} differs from the code in the file. Copy the region into the README.")
-    uncompiled = len(re.findall(r"<!--\s*uncompiled\s*-->\s*\n```(dart|swift|kotlin|kts)\n", text))
-    unmarked = len(re.findall(r"```(dart|swift|kotlin|kts)\n", text)) - len(found) - uncompiled
+    uncompiled = len(re.findall(rf"<!--\s*uncompiled\s*-->\s*\n```{POLICED}\n", text))
+    unmarked = len(re.findall(rf"```{POLICED}\n", text)) - len(found) - uncompiled
     if unmarked > 0:
-        problems.append(f"{readme}: {unmarked} code block(s) in dart, swift or kotlin have no snippet marker, so nothing compiles them")
+        problems.append(f"{readme}: {unmarked} code block(s) in dart, swift, kotlin or java have no snippet marker, so nothing compiles them")
     print(f"{readme}: {len(found)} snippets checked, {uncompiled} marked uncompiled")
     return problems
 
