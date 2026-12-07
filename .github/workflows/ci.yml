@@ -70,3 +70,10 @@ jobs:
     uses: localaze/localaze-js/.github/workflows/ci.yml@main
     with:
       contract-ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+  java:
+    name: Java against this contract
+    needs: contract
+    uses: localaze/localaze-java/.github/workflows/ci.yml@main
+    with:
+      contract-ref: ${{ github.event.pull_request.head.sha || github.sha }}
