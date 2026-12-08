@@ -15,6 +15,9 @@ transcript.json:
      "device": {"kind": "phone" | "browser", "label": "...", "url": "localhost:5174"},
      "steps": [{"title": "...", "events": [...]}]}
 
+A phone's screen is drawn with corners of radius 30, an iPhone's; "corner" in
+"device" sets another, for a screen whose status bar sits closer to its edges.
+
 Events, in order:
 
     {"kind": "file", "path": "lib/home.dart", "source": "<the whole file>",
@@ -122,8 +125,8 @@ def fit(d, text: str, font, width: float) -> str:
 class Screens:
     """Each screenshot scaled once to the device pane, with rounded corners."""
 
-    def __init__(self, root: pathlib.Path, kind: str):
-        self.root, self.kind, self.cache = root, kind, {}
+    def __init__(self, root: pathlib.Path, kind: str, corner: int = 30):
+        self.root, self.kind, self.corner, self.cache = root, kind, corner, {}
 
     def area(self, image) -> tuple[int, int, int, int]:
         top = DEVICE_Y0 + (14 if self.kind == "phone" else 40)
@@ -140,7 +143,7 @@ class Screens:
             x0, y0, x1, y1 = self.area(image)
             scaled = image.resize((x1 - x0, y1 - y0), Image.LANCZOS)
             mask = Image.new("L", scaled.size, 0)
-            radius = 30 if self.kind == "phone" else 0
+            radius = self.corner if self.kind == "phone" else 0
             corners = (False, False, True, True) if self.kind == "browser" else None
             ImageDraw.Draw(mask).rounded_rectangle((0, 0, scaled.width - 1, scaled.height - 1), radius=radius or 8,
                                                    fill=255, corners=corners)
@@ -154,7 +157,7 @@ def draw_device(image, d, state: dict, f: dict, screens: Screens, device: dict) 
         return
     scaled, mask, (x0, y0, x1, y1) = screens.get(state["screen"])
     if device["kind"] == "phone":
-        d.rounded_rectangle((x0 - 9, y0 - 9, x1 + 9, y1 + 9), radius=39, fill="#1b1820", outline="#34303c", width=2)
+        d.rounded_rectangle((x0 - 9, y0 - 9, x1 + 9, y1 + 9), radius=screens.corner + 9, fill="#1b1820", outline="#34303c", width=2)
     else:
         d.rounded_rectangle((x0 - 1, y0 - 31, x1 + 1, y1 + 1), radius=9, fill=PANEL, outline=BORDER)
         for i in range(3):
@@ -289,7 +292,7 @@ def render(transcript_path: pathlib.Path, gif: pathlib.Path) -> None:
         LEFT_X0, LEFT_X1 = 107, 993  # where java-service.gif has them
     f = fonts()
     wordmark = Image.open(ASSETS / "type-safety.gif").convert("RGB").crop((0, 0, 130, 56))
-    screens = Screens(transcript_path.parent, transcript["device"]["kind"])
+    screens = Screens(transcript_path.parent, transcript["device"]["kind"], transcript["device"].get("corner", 30))
     frames_dir = transcript_path.parent / "frames"
     shutil.rmtree(frames_dir, ignore_errors=True)
     frames_dir.mkdir(parents=True)
@@ -297,7 +300,7 @@ def render(transcript_path: pathlib.Path, gif: pathlib.Path) -> None:
     for count, state in enumerate(frames(steps), start=1):
         draw_frame(state, steps, f, wordmark, screens, transcript).save(frames_dir / f"{count:04d}.png")
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", str(FPS), "-i", str(frames_dir / "%04d.png"),
-                    "-vf", "split[a][b];[a]palettegen=max_colors=160:stats_mode=diff[p];"
+                    "-vf", "split[a][b];[a]palettegen=max_colors=160:stats_mode=full[p];"
                            "[b][p]paletteuse=dither=none:diff_mode=rectangle",
                     "-loop", "0", str(gif)], check=True)
     print(f"{gif}: {count} frames, {count / FPS:.1f}s, {gif.stat().st_size // 1024} KB")

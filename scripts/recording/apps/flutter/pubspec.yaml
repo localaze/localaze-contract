@@ -1,0 +1,23 @@
+# The coffee-shop app in the Flutter SDK's README animation. capture_flutter.py
+# lays these files over a fresh `flutter create --platforms ios` project.
+name: coffee_shop
+description: A coffee shop's home screen, translated with Localaze.
+publish_to: none
+version: 1.0.0
+
+environment:
+  sdk: ^3.5.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  localaze: 0.4.0 # the runtime, and the generator: dart run localaze:generate
+  localaze_flutter: 0.4.0
+  path_provider: ^2.1.0 # a folder to cache over-the-air catalogs in
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+
+flutter:
+  assets:
+    - assets/localaze/
