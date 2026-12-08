@@ -1,0 +1,21 @@
+{
+  "name": "coffee-shop",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5174 --strictPort",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 5174 --strictPort",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@localaze/core": "0.4.0",
+    "@localaze/web": "0.4.0"
+  },
+  "devDependencies": {
+    "@localaze/generator": "0.4.0",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.0"
+  }
+}

@@ -1,0 +1,21 @@
+server:
+  port: 8085
+
+spring:
+  application:
+    name: coffee-service
+  main:
+    banner-mode: off
+
+localaze:
+  # From the project's settings in Localaze.
+  api-key: ${LOCALAZE_KEY:}
+  # The recording's demo read API. A real service leaves this out, for https://localaze.com.
+  base-url: http://127.0.0.1:8795
+  # So a release reaches the recording in a second or two. The default is 60s.
+  refresh-interval: 1s
+
+logging:
+  pattern:
+    # Level and message only, so each line reads in full in the recording's terminal.
+    console: "%-5level %msg%n"

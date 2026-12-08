@@ -1,0 +1,89 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+body {
+  background: #faf7f2;
+  color: #1c1917;
+  font: 17px/1.4 system-ui, -apple-system, sans-serif;
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 100vh;
+  padding: 64px 22px 34px;
+}
+
+h1 {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.banner {
+  background: #2f5d46;
+  border-radius: 14px;
+  color: #fff;
+  font-weight: 600;
+  padding: 16px 18px;
+}
+
+h2 {
+  color: #78716c;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  margin-top: 10px;
+  text-transform: uppercase;
+}
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  list-style: none;
+  padding: 0;
+}
+
+.menu li {
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgb(28 25 23 / 8%);
+  display: flex;
+  font-weight: 500;
+  justify-content: space-between;
+  padding: 16px 18px;
+}
+
+.menu span {
+  color: #57534e;
+}
+
+.ready {
+  background: #fdf0e4;
+  border: 1px solid #efc7a5;
+  border-radius: 14px;
+  font-weight: 600;
+  margin-top: 6px;
+  padding: 16px 18px;
+}
+
+.muted {
+  color: #78716c;
+  font-size: 15px;
+}
+
+button {
+  background: #c8642b;
+  border: 0;
+  border-radius: 14px;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  margin-top: auto;
+  padding: 16px;
+  width: 100%;
+}

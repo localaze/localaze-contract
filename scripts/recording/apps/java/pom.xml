@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The coffee shop's service: Spring Boot 3, built by Maven, using Localaze 0.4.0 from Maven Central. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.5.16</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>com.example.coffee</groupId>
+    <artifactId>coffee-service</artifactId>
+    <version>1.0.0</version>
+
+    <properties>
+        <java.version>21</java.version>
+        <localaze.version>0.4.0</localaze.version>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.localaze</groupId>
+            <artifactId>localaze-spring-boot-starter</artifactId>
+            <version>${localaze.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- Generates com.example.coffee.localaze.Localaze from src/main/localaze on every build, offline. -->
+            <plugin>
+                <groupId>com.localaze</groupId>
+                <artifactId>localaze-maven-plugin</artifactId>
+                <version>${localaze.version}</version>
+                <configuration>
+                    <!-- The recording's demo read API. A real service leaves this out, for https://localaze.com. -->
+                    <baseUrl>http://127.0.0.1:8795</baseUrl>
+                </configuration>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>

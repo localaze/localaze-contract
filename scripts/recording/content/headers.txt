@@ -1,0 +1,287 @@
+Response headers seen on the Localaze read API (/api/v1/read/*), local run 2026-12-08,
+integration key on environment "staging" (cacheSeconds 300, staleSeconds 86400 = defaults).
+Request headers sent: X-Localaze-Key: <key> (plus If-None-Match on the last probe).
+
+Summary
+- Content-Type: application/json (no charset) on every 200.
+- Cache-Control: max-age=300, public, stale-while-revalidate=86400 on every response, 304 included
+  (from the integration's cache policy).
+- Pinned (?version=...): X-Accel-Expires: 31536000, CDN-Cache-Control: max-age=31536000.
+  Live (no version) and /read/version: X-Accel-Expires: 30, CDN-Cache-Control: max-age=30.
+- Vary: X-Localaze-Key on every 200.
+- ETag:
+    manifest      "manifest-<semver>-<contentHash>"   e.g. "manifest-2.0.0-38413df3a18cee1b"
+    translations  "<semver>-<hex hash of that language>" e.g. "2.0.0-7b4a2d9"
+    /read/version has NO ETag.
+- If-None-Match with a matching ETag -> 304, no body; it carries ETag and Cache-Control but no Vary,
+  X-Accel-Expires or CDN-Cache-Control.
+- Also on every response: X-Request-Id, X-Content-Type-Options: nosniff, X-XSS-Protection: 0,
+  X-Frame-Options: DENY, Transfer-Encoding: chunked.
+
+Raw, in call order
+==================
+
+### GET /api/v1/read/version
+HTTP/1.1 200 
+X-Request-Id: 9aeb77a9-19b6-4f3a-9f89-adbeb05ab2ba
+Cache-Control: max-age=300, public, stale-while-revalidate=86400
+X-Accel-Expires: 30
+CDN-Cache-Control: max-age=30
+Vary: X-Localaze-Key
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+X-Frame-Options: DENY
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Tue, 08 Dec 2026 06:52:43 GMT
+
+
+### GET /api/v1/read/version
+HTTP/1.1 200 
+X-Request-Id: c955a1d7-ecb6-4d35-be40-a9211d5b7a21
+Cache-Control: max-age=300, public, stale-while-revalidate=86400
+X-Accel-Expires: 30
+CDN-Cache-Control: max-age=30
+Vary: X-Localaze-Key
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+X-Frame-Options: DENY
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Tue, 08 Dec 2026 06:53:00 GMT
+
+
+### GET /api/v1/read/version
+HTTP/1.1 200 
+X-Request-Id: 9bfc7312-1a7f-40e0-8b94-82e469f10229
+Cache-Control: max-age=300, public, stale-while-revalidate=86400
+X-Accel-Expires: 30
+CDN-Cache-Control: max-age=30
+Vary: X-Localaze-Key
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+X-Frame-Options: DENY
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Tue, 08 Dec 2026 06:53:11 GMT
+
+
+### GET /api/v1/read/manifest?version=1.0.0
+HTTP/1.1 200 
+X-Request-Id: 8da23711-b86a-48ff-8d83-884749b9852e
+Cache-Control: max-age=300, public, stale-while-revalidate=86400
+X-Accel-Expires: 31536000
+CDN-Cache-Control: max-age=31536000
+Vary: X-Localaze-Key
+ETag: "manifest-1.0.0-798140c4f2c134ca"
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+X-Frame-Options: DENY
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Tue, 08 Dec 2026 06:53:17 GMT
+
+
+### GET /api/v1/read/translations/en?format=resolved&version=1.0.0
+HTTP/1.1 200 
+X-Request-Id: 821da5f3-adb1-4da9-b8c0-776af8acaea9
+Cache-Control: max-age=300, public, stale-while-revalidate=86400
+X-Accel-Expires: 31536000
+CDN-Cache-Control: max-age=31536000
+Vary: X-Localaze-Key
+ETag: "1.0.0-7c693de8"
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+X-Frame-Options: DENY
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Tue, 08 Dec 2026 06:53:17 GMT
+
+
+### GET /api/v1/read/translations/de?format=resolved&version=1.0.0
+HTTP/1.1 200 
+X-Request-Id: eff50298-41c8-4fbd-a9b1-bb864b8dc7ae
+Cache-Control: max-age=300, public, stale-while-revalidate=86400
+X-Accel-Expires: 31536000
+CDN-Cache-Control: max-age=31536000
+Vary: X-Localaze-Key
+ETag: "1.0.0-d6af2274"
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+X-Frame-Options: DENY
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Tue, 08 Dec 2026 06:53:17 GMT
+
+
+### GET /api/v1/read/translations/es?format=resolved&version=1.0.0
+HTTP/1.1 200 
+X-Request-Id: c319fd61-d2ac-4cf0-9b0a-980df43b910d
+Cache-Control: max-age=300, public, stale-while-revalidate=86400
+X-Accel-Expires: 31536000
+CDN-Cache-Control: max-age=31536000
+Vary: X-Localaze-Key
+ETag: "1.0.0-fffc23a7"
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+X-Frame-Options: DENY
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Tue, 08 Dec 2026 06:53:17 GMT
+
+
+### GET /api/v1/read/manifest?version=1.0.1
+HTTP/1.1 200 
+X-Request-Id: 4a39910f-7849-43d9-ad68-aaaf97a6ce81
+Cache-Control: max-age=300, public, stale-while-revalidate=86400
+X-Accel-Expires: 31536000
+CDN-Cache-Control: max-age=31536000
+Vary: X-Localaze-Key
+ETag: "manifest-1.0.1-798140c4f2c134ca"
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+X-Frame-Options: DENY
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Tue, 08 Dec 2026 06:53:17 GMT
+
+
+### GET /api/v1/read/translations/en?format=resolved&version=1.0.1
+HTTP/1.1 200 
+X-Request-Id: 0a0bd2f0-0874-47d0-8344-eb023090a489
+Cache-Control: max-age=300, public, stale-while-revalidate=86400
+X-Accel-Expires: 31536000
+CDN-Cache-Control: max-age=31536000
+Vary: X-Localaze-Key
+ETag: "1.0.1-6d901b01"
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+X-Frame-Options: DENY
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Tue, 08 Dec 2026 06:53:17 GMT
+
+
+### GET /api/v1/read/translations/de?format=resolved&version=1.0.1
+HTTP/1.1 200 
+X-Request-Id: 1f6a68dc-bf47-4de5-8b47-2a8d7f495f34
+Cache-Control: max-age=300, public, stale-while-revalidate=86400
+X-Accel-Expires: 31536000
+CDN-Cache-Control: max-age=31536000
+Vary: X-Localaze-Key
+ETag: "1.0.1-e036fbb4"
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+X-Frame-Options: DENY
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Tue, 08 Dec 2026 06:53:17 GMT
+
+
+### GET /api/v1/read/translations/es?format=resolved&version=1.0.1
+HTTP/1.1 200 
+X-Request-Id: 356ec6ce-8fdc-47ad-b4a5-d03b1ab375e1
+Cache-Control: max-age=300, public, stale-while-revalidate=86400
+X-Accel-Expires: 31536000
+CDN-Cache-Control: max-age=31536000
+Vary: X-Localaze-Key
+ETag: "1.0.1-6c174af9"
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+X-Frame-Options: DENY
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Tue, 08 Dec 2026 06:53:17 GMT
+
+
+### GET /api/v1/read/manifest?version=2.0.0
+HTTP/1.1 200 
+X-Request-Id: 52ed52b0-ef26-4d6d-8e16-0e98ac2c9b42
+Cache-Control: max-age=300, public, stale-while-revalidate=86400
+X-Accel-Expires: 31536000
+CDN-Cache-Control: max-age=31536000
+Vary: X-Localaze-Key
+ETag: "manifest-2.0.0-38413df3a18cee1b"
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+X-Frame-Options: DENY
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Tue, 08 Dec 2026 06:53:17 GMT
+
+
+### GET /api/v1/read/translations/en?format=resolved&version=2.0.0
+HTTP/1.1 200 
+X-Request-Id: e99e293d-80f5-44b3-bacc-e9042fe9baa7
+Cache-Control: max-age=300, public, stale-while-revalidate=86400
+X-Accel-Expires: 31536000
+CDN-Cache-Control: max-age=31536000
+Vary: X-Localaze-Key
+ETag: "2.0.0-7b4a2d9"
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+X-Frame-Options: DENY
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Tue, 08 Dec 2026 06:53:17 GMT
+
+
+### GET /api/v1/read/translations/de?format=resolved&version=2.0.0
+HTTP/1.1 200 
+X-Request-Id: 2baae4cc-d516-4b68-9e8c-23384b9bda57
+Cache-Control: max-age=300, public, stale-while-revalidate=86400
+X-Accel-Expires: 31536000
+CDN-Cache-Control: max-age=31536000
+Vary: X-Localaze-Key
+ETag: "2.0.0-5f30ef83"
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+X-Frame-Options: DENY
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Tue, 08 Dec 2026 06:53:17 GMT
+
+
+### GET /api/v1/read/translations/es?format=resolved&version=2.0.0
+HTTP/1.1 200 
+X-Request-Id: c0dcc8a4-4c71-4e97-bdea-384086e0073c
+Cache-Control: max-age=300, public, stale-while-revalidate=86400
+X-Accel-Expires: 31536000
+CDN-Cache-Control: max-age=31536000
+Vary: X-Localaze-Key
+ETag: "2.0.0-fea2b9f5"
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+X-Frame-Options: DENY
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Tue, 08 Dec 2026 06:53:18 GMT
+
+
+### GET /api/v1/read/translations/en?format=resolved
+HTTP/1.1 200 
+X-Request-Id: 0f2f85f5-5d74-43af-a5b3-203ef80a1557
+Cache-Control: max-age=300, public, stale-while-revalidate=86400
+X-Accel-Expires: 30
+CDN-Cache-Control: max-age=30
+Vary: X-Localaze-Key
+ETag: "2.0.0-7b4a2d9"
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+X-Frame-Options: DENY
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Tue, 08 Dec 2026 06:53:33 GMT
+
+
+### GET /api/v1/read/manifest?version=2.0.0  (with If-None-Match: "manifest-2.0.0-38413df3a18cee1b")
+HTTP/1.1 304 
+X-Request-Id: f6ac9544-9d13-4b8a-ad9d-59a5821d4956
+ETag: "manifest-2.0.0-38413df3a18cee1b"
+Cache-Control: max-age=300, public, stale-while-revalidate=86400
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+X-Frame-Options: DENY
+Date: Tue, 08 Dec 2026 06:53:33 GMT
+
+

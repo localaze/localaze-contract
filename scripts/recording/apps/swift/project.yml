@@ -1,0 +1,38 @@
+# The iOS app. XcodeGen (brew install xcodegen) writes CoffeeShop.xcodeproj
+# from this; scripts/run-ios.sh runs it, builds and launches.
+name: CoffeeShop
+options:
+  deploymentTarget:
+    iOS: "16.0"
+packages:
+  Localaze:
+    url: https://github.com/localaze/localaze-swift.git
+    exactVersion: 0.4.0
+targets:
+  CoffeeShop:
+    type: application
+    platform: iOS
+    # `swift run localaze-generate` writes Localaze.g.swift and the localaze
+    # folder, which LocalazeFileStorage reads from the app bundle.
+    sources:
+      - CoffeeShop
+      - Localaze.g.swift
+      - path: localaze
+        type: folder
+    dependencies:
+      - package: Localaze
+        product: Localaze
+    info:
+      path: CoffeeShop/Info.plist
+      properties:
+        CFBundleDisplayName: Coffee shop
+        UILaunchScreen: {}
+        # The demo read API is plain HTTP on this machine.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.coffeeshop
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_STYLE: Manual
+    scheme: {}

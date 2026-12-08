@@ -1,0 +1,7 @@
+build/
+__pycache__/
+.build/
+node_modules/
+.dart_tool/
+.gradle/
+target/

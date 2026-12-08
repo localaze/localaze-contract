@@ -1,0 +1,14 @@
+{
+  "pins" : [
+    {
+      "identity" : "localaze-swift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/localaze/localaze-swift.git",
+      "state" : {
+        "revision" : "62a87f713ff2755d852d234d27c2f6b927ebe5a7",
+        "version" : "0.4.0"
+      }
+    }
+  ],
+  "version" : 2
+}
