@@ -134,7 +134,7 @@ Policy is about **intent** — "we do not want minor updates in this build". The
 
 Rules that hold under every policy, including a range:
 
-- **A different major is refused.** The platform defines a major release as signature-breaking by construction, so its messages no longer take the parameters generated call sites pass. That is not a stale screen, it is a wrong one.
+- **A different major is refused.** The platform makes a release a major when it would break what the app was generated from: a message's signature changed, so it no longer takes the parameters generated call sites pass, or a key the app calls is gone, in every language or in one it served before. That is not a stale screen, it is a wrong one. The app takes such a release with its next build, when generation shows what changed.
 - A version **older** than the one held is refused. Downgrade is not an update. The one exception is a server runtime following its environment's rollback (§14.4).
 - A refused update leaves the previous catalog in place.
 

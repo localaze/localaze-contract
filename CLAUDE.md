@@ -109,7 +109,7 @@ Policy is about intent — "we do not want minor updates in this build". The sig
 | `minorAndPatch` | **Default.** Wording fixes and added keys — exactly the set that leaves every existing call site valid |
 | explicit range | For teams who want one |
 
-**A major is refused under every policy, including an explicit range.** The platform defines a major release as signature-breaking by construction, so applying one would leave call sites passing parameters the messages no longer take. That is not a stale screen, it is a wrong one.
+**A major is refused under every policy, including an explicit range.** The platform makes a release a major when it would break what the app was generated from: a changed signature, so call sites pass parameters the messages no longer take, or a key the app calls that is gone, in every language or in one it served before. That is not a stale screen, it is a wrong one.
 
 A refused update leaves the previous catalog in place.
 
